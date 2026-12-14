@@ -30,7 +30,7 @@ enum RecipeSegment: CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .inSeason: String(localized: "In season")
+        case .inSeason: String(localized: "In season now")
         case .dishes: String(localized: "Dishes")
         case .preserves: String(localized: "Preserving")
         case .storage: String(localized: "Storing")
@@ -80,9 +80,11 @@ final class RecipesStore {
     static let shared = RecipesStore()
     private(set) var all: [Recipe] = []
     private(set) var loaded = false
+    private(set) var failed = false
 
     func loadIfNeeded() async {
         guard !loaded else { return }
+        failed = false
         do {
             all = try await supabase.from("recipes")
                 .select("id,slug,kind,course,vegetarian,months,is_free,title,minutes,image_path")
@@ -90,7 +92,8 @@ final class RecipesStore {
                 .execute().value
             loaded = true
         } catch {
-            // Non-fatal: stay unloaded so the next call retries.
+            // Non-fatal: stay unloaded so the next call retries; the screen offers a retry button.
+            failed = true
         }
     }
 }

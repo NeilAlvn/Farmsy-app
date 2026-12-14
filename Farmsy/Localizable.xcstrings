@@ -6759,7 +6759,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nu in seizoen"
+            "value": "In het seizoen"
           }
         }
       }
@@ -6803,7 +6803,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nu in het seizoen"
+            "value": "Nu in seizoen"
           }
         }
       }
@@ -18270,6 +18270,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Probeer een ander filter."
+          }
+        }
+      }
+    },
+    "Couldn't load recipes.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recepten laden lukt niet."
           }
         }
       }

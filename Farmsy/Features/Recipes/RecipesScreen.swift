@@ -18,7 +18,10 @@ struct RecipesScreen: View {
                 ScreenHeader(String(localized: "Recipes"))
                 StretchySegmentedControl(RecipeSegment.allCases, selection: $filter.segment) { $0.title }
                 chips
-                if !store.loaded {
+                if store.failed {
+                    EmptyState(icon: "wifi.slash", title: String(localized: "Couldn't load recipes."), text: "",
+                               action: (String(localized: "Try again"), { Task { await store.loadIfNeeded() } }))
+                } else if !store.loaded {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, Space.s12)
                 } else if shown.isEmpty {
                     EmptyState(icon: "fork.knife", title: String(localized: "No recipes here yet"),
