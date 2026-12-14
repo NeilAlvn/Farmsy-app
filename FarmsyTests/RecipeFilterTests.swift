@@ -4,9 +4,9 @@ import Testing
 
 struct RecipeFilterTests {
     static func r(_ slug: String, _ kind: Recipe.Kind, course: String? = nil, veg: Bool = false,
-                  months: [Int] = [12], minutes: Int? = 45) -> Recipe {
+                  months: [Int] = [12], minutes: Int? = 45, free: Bool = false, products: [String] = []) -> Recipe {
         Recipe(id: UUID(), slug: slug, kind: kind, course: course, vegetarian: veg, months: months,
-               isFree: false, title: ["nl": slug], minutes: minutes, imagePath: nil)
+               isFree: free, title: ["nl": slug], minutes: minutes, imagePath: nil, productIds: products)
     }
     static let all = [
         r("stamppot", .dish, course: "main", months: [11, 12, 1]),
@@ -55,5 +55,37 @@ struct RecipeFilterTests {
         #expect(SegmentMath.index(atX: 150, width: 400, count: 4) == 1)
         #expect(SegmentMath.index(atX: 399, width: 400, count: 4) == 3)
         #expect(SegmentMath.index(atX: 900, width: 400, count: 4) == 3)
+    }
+
+    @Test func freeOfMonthPicksTheFreeDishForThatMonth() {
+        let all = [Self.r("a", .dish), Self.r("b", .dish, free: true), Self.r("c", .dish, months: [1], free: true)]
+        #expect(RecipesStore.freeOfMonth(all, month: 12)?.slug == "b")
+        #expect(RecipesStore.freeOfMonth(all, month: 3) == nil)
+    }
+
+    @Test func cookThisSeasonPutsTheFreeOneFirstAndStopsAtThree() {
+        let all = [Self.r("a", .dish), Self.r("b", .dish), Self.r("c", .dish), Self.r("d", .dish, free: true), Self.r("e", .preserve)]
+        #expect(RecipesStore.cookThisSeason(all, month: 12).map(\.slug) == ["d", "a", "b"])
+    }
+
+    @Test func lockedInSeasonRotatesByWeekAndSkipsFree() {
+        let all = [Self.r("a", .dish), Self.r("b", .dish, free: true), Self.r("c", .dish), Self.r("d", .dish)]
+        #expect(RecipesStore.lockedInSeason(all, month: 12, week: 0, limit: 2).map(\.slug) == ["a", "c"])
+        #expect(RecipesStore.lockedInSeason(all, month: 12, week: 1, limit: 2).map(\.slug) == ["c", "d"])
+    }
+
+    @Test func countForProductCountsRecipesNotIngredients() {
+        let all = [Self.r("a", .dish, products: ["pompoen", "ui"]), Self.r("b", .dish, products: ["pompoen"]), Self.r("c", .dish, products: ["ui"])]
+        #expect(RecipesStore.count(all, forProduct: "pompoen") == 2)
+        #expect(RecipesStore.count(all, forProduct: "prei") == 0)
+    }
+
+    @Test func imageURLHandlesFullURLAndStoragePath() {
+        var x = Self.r("a", .dish); x.imagePath = "https://cdn.example/x.jpg"
+        #expect(x.imageURL?.absoluteString == "https://cdn.example/x.jpg")
+        x.imagePath = "recipe-images/a.jpg"
+        #expect(x.imageURL?.absoluteString == "\(Backend.supabaseURL.absoluteString)/storage/v1/object/public/recipe-images/a.jpg")
+        x.imagePath = nil
+        #expect(x.imageURL == nil)
     }
 }

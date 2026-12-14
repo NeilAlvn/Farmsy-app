@@ -60,6 +60,8 @@ enum AnalyticsEvent: String, CaseIterable {
     case installReferrer = "install_referrer"
     /// The glass menu opened. `source` says whether it came from the avatar or a swipe.
     case menuOpened = "menu_opened"
+    /// A recipe detail opened. `locked` says whether the method was hidden.
+    case recipeViewed = "recipe_viewed"
 }
 
 /// Property keys.
@@ -85,6 +87,9 @@ enum AnalyticsProp {
     static let farm = "farm"
     static let campaign = "campaign"
     static let medium = "medium"
+    /// `recipe_viewed`: the recipe slug, and whether the method was locked.
+    static let recipe = "recipe"
+    static let locked = "locked"
     // On every event, added by Observability.capture.
     static let isMember = "is_member"
     static let platform = "platform"
