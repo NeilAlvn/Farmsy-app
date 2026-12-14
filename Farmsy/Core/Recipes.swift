@@ -30,7 +30,7 @@ enum RecipeSegment: CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .inSeason: String(localized: "In season now")
+        case .inSeason: String(localized: "recipes.segment.inSeason", defaultValue: "In season")
         case .dishes: String(localized: "Dishes")
         case .preserves: String(localized: "Preserving")
         case .storage: String(localized: "Storing")
