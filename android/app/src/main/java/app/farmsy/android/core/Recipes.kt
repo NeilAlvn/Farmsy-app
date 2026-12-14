@@ -3,6 +3,7 @@ package app.farmsy.android.core
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.SerialName
@@ -67,12 +68,16 @@ object RecipesStore {
 
     suspend fun loadIfNeeded() {
         if (_all.value != null) return
-        _all.value = runCatching {
-            supabase.from("recipes")
+        try {
+            _all.value = supabase.from("recipes")
                 .select(Columns.list("id", "slug", "kind", "course", "vegetarian", "months", "is_free", "title", "minutes", "image_path")) {
                     order("slug", Order.ASCENDING)
                 }
                 .decodeList<Recipe>()
-        }.getOrElse { emptyList() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Leave _all null so the next call retries.
+        }
     }
 }

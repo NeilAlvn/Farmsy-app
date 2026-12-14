@@ -88,9 +88,9 @@ final class RecipesStore {
                 .select("id,slug,kind,course,vegetarian,months,is_free,title,minutes,image_path")
                 .order("slug")
                 .execute().value
+            loaded = true
         } catch {
-            // Non-fatal, same as FavoritesStore: show the empty state.
+            // Non-fatal: stay unloaded so the next call retries.
         }
-        loaded = true
     }
 }
