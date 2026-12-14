@@ -4,6 +4,7 @@ Branch feat/glass-recipes. Code reviewed per task and as a whole branch; these i
 
 ## Release gate
 - The Recipes tab replaces Community. Before an app release from main: migration 091 applied, recipes published (`published_at` set).
+- The recipe list is paged (1000 rows per request) because Supabase `max_rows` is 1000 and there are about 1100 recipes; keep it paged on both platforms.
 - In `Farmsy/Core/Access.swift` set the `#else` value to true; in `android/app/src/main/java/app/farmsy/android/core/Access.kt` replace `BuildConfig.DEBUG` with `true`. Flip iOS, Android and the web free tier in the same release. Until then routes, alerts and live availability are Plus-only in release.
 
 ## Device checks (need 091 applied and recipes published)

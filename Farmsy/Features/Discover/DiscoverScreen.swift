@@ -168,7 +168,6 @@ struct DiscoverScreen: View {
     }
 
     private var currentMonth: Int { Calendar.current.component(.month, from: Date()) }
-    private var lang: String { Locale.current.language.languageCode?.identifier ?? "nl" }
     private func locked(_ r: Recipe) -> Bool { !r.isFree && !session.hasFullAccess }
 
     /// The free recipe of this month, full width. Without one (recipes not loaded

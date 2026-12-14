@@ -93,8 +93,7 @@ enum SegmentMath {
 }
 
 /// Published recipes, read once per launch straight from Supabase (anon RLS
-/// policy `recipes_read_published`). ponytail: all ~1100 rows in one query;
-/// page it if the list grows past a few thousand.
+/// policy `recipes_read_published`). Paged: the server caps a select at 1000 rows.
 @MainActor @Observable
 final class RecipesStore {
     static let shared = RecipesStore()
@@ -106,10 +105,19 @@ final class RecipesStore {
         guard !loaded else { return }
         failed = false
         do {
-            all = try await supabase.from("recipes")
-                .select("id,slug,kind,course,vegetarian,months,is_free,title,minutes,image_path,recipe_ingredients(product_id)")
-                .order("slug")
-                .execute().value
+            // Server caps a select at 1000 rows (max_rows), so page until a short page.
+            let pageSize = 1000
+            var rows: [Recipe] = []
+            while true {
+                let page: [Recipe] = try await supabase.from("recipes")
+                    .select("id,slug,kind,course,vegetarian,months,is_free,title,minutes,image_path,recipe_ingredients(product_id)")
+                    .order("slug")
+                    .range(from: rows.count, to: rows.count + pageSize - 1)
+                    .execute().value
+                rows += page
+                if page.count < pageSize { break }
+            }
+            all = rows
             loaded = true
         } catch {
             // Non-fatal: stay unloaded so the next call retries; the screen offers a retry button.

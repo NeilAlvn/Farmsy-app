@@ -450,7 +450,7 @@ fun ShoppingScreen() {
                     style = ui(17.sp, FontWeight.SemiBold), color = Color.White, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
-                Badge("PLUS", fill = FarmsyColors.vivid, ink = FarmsyColors.ink)
+                if (!hasTools) Badge("PLUS", fill = FarmsyColors.vivid, ink = FarmsyColors.ink)
             }
         }
     }

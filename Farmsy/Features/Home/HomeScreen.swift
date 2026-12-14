@@ -62,6 +62,7 @@ struct HomeScreen: View {
         .task { await catalogue.loadIfNeeded() }
         .task { await seasons.loadIfNeeded() }
         .task { await farms.loadFlagsIfNeeded() }
+        .task(id: session.hasFullAccess) { if Access.toolsFree && !session.hasFullAccess { await RecipesStore.shared.loadIfNeeded() } }
         .task(id: session.hasTools) { if session.hasTools { await recent.refresh() } }
         .task(id: nearbyKey) { await computeNearby() }
         .onAppear { if location == nil { locationManager.request() } }

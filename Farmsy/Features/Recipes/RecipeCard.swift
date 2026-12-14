@@ -20,7 +20,11 @@ struct RecipeCard: View {
                 }
             }
             Text(recipe.title(lang: lang)).role(.subheading).lineLimit(2).multilineTextAlignment(.leading)
-            if let m = recipe.minutes { Text("\(m) min").role(.caption, .inkMuted) }
+            HStack(spacing: Space.s2) {
+                if let m = recipe.minutes { Text("\(m) min") }
+                if recipe.vegetarian { Image(systemName: "leaf") }
+            }
+            .role(.caption, .inkMuted)
         }
         .frame(width: width, alignment: .leading)
     }

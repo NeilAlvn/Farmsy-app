@@ -75,7 +75,7 @@ object SegmentMath {
     }
 }
 
-/** Published recipes, read once per launch. ponytail: one query for all rows; page past a few thousand. */
+/** Published recipes, read once per launch (paged, see loadIfNeeded). */
 object RecipesStore {
     private val _all = MutableStateFlow<List<Recipe>?>(null)   // null = not loaded yet
     val all: StateFlow<List<Recipe>?> = _all
@@ -83,15 +83,26 @@ object RecipesStore {
     /** True after a load attempt failed (not cancelled); reset at the start of each attempt. */
     val failed: StateFlow<Boolean> = _failed
 
+    private const val PAGE = 1000L
+
     suspend fun loadIfNeeded() {
         if (_all.value != null) return
         _failed.value = false
         try {
-            _all.value = supabase.from("recipes")
-                .select(Columns.list("id", "slug", "kind", "course", "vegetarian", "months", "is_free", "title", "minutes", "image_path", "recipe_ingredients(product_id)")) {
-                    order("slug", Order.ASCENDING)
-                }
-                .decodeList<Recipe>()
+            // Server caps a select at 1000 rows (max_rows), so page until a short page.
+            val rows = mutableListOf<Recipe>()
+            while (true) {
+                val from = rows.size.toLong()
+                val page = supabase.from("recipes")
+                    .select(Columns.list("id", "slug", "kind", "course", "vegetarian", "months", "is_free", "title", "minutes", "image_path", "recipe_ingredients(product_id)")) {
+                        order("slug", Order.ASCENDING)
+                        range(from, from + PAGE - 1)
+                    }
+                    .decodeList<Recipe>()
+                rows += page
+                if (page.size < PAGE) break
+            }
+            _all.value = rows
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -149,17 +160,14 @@ private data class RecipeDetailRow(
             is JsonArray -> bodies.firstOrNull() as? JsonObject
             else -> null
         }
-        val body = one?.let { runCatching { Json { ignoreUnknownKeys = true }.decodeFromJsonElement(RecipeDetail.Body.serializer(), it) }.getOrNull() }
+        val body = one?.let { runCatching { lenientJson.decodeFromJsonElement(RecipeDetail.Body.serializer(), it) }.getOrNull() }
         return RecipeDetail(intro, atTheFarm, serves, ingredients.sortedBy { it.position }, body)
     }
 }
 
-suspend fun RecipesStore.detail(id: String): RecipeDetail = try {
+suspend fun RecipesStore.detail(id: String): RecipeDetail =
     supabase.from("recipes")
         .select(Columns.raw("intro,at_the_farm,serves,recipe_ingredients(position,amount,label),recipe_bodies(steps,tips)")) {
             filter { eq("id", id) }
         }
         .decodeSingle<RecipeDetailRow>().toDetail()
-} catch (e: CancellationException) {
-    throw e
-}

@@ -170,6 +170,7 @@ fun HomeScreen() {
         if (!tools || location == null) emptyList()
         else RecentReports.near(location, radiusKm, pins.associateBy { it.osmId })
     }
+    LaunchedEffect(plus) { if (Access.TOOLS_FREE && !plus) RecipesStore.loadIfNeeded() }
     val allRecipes by RecipesStore.all.collectAsState()
     val freeRecipe = remember(allRecipes) { allRecipes?.let { RecipePicks.freeOfMonth(it, java.time.LocalDate.now().monthValue) } }
     val seasonItems by Seasons.items.collectAsState()
