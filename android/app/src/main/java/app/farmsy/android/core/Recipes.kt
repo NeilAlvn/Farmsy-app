@@ -8,6 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** One published recipe (web migration 091), list columns only. */
 @Serializable
@@ -22,7 +26,17 @@ data class Recipe(
     val title: Map<String, String>,
     val minutes: Int? = null,
     @SerialName("image_path") val imagePath: String? = null,
+    @SerialName("recipe_ingredients") val ingredients: List<Ing> = emptyList(),
 ) {
+    @Serializable
+    data class Ing(@SerialName("product_id") val productId: String? = null)
+
+    val productIds: List<String> get() = ingredients.mapNotNull { it.productId }.distinct().sorted()
+
+    val imageUrl: String? get() = imagePath?.takeIf { it.isNotEmpty() }?.let {
+        if (it.startsWith("http")) it else "${Backend.SUPABASE_URL}/storage/v1/object/public/$it"
+    }
+
     fun title(lang: String): String = title[lang] ?: title["nl"] ?: slug
 }
 
@@ -74,7 +88,7 @@ object RecipesStore {
         _failed.value = false
         try {
             _all.value = supabase.from("recipes")
-                .select(Columns.list("id", "slug", "kind", "course", "vegetarian", "months", "is_free", "title", "minutes", "image_path")) {
+                .select(Columns.list("id", "slug", "kind", "course", "vegetarian", "months", "is_free", "title", "minutes", "image_path", "recipe_ingredients(product_id)")) {
                     order("slug", Order.ASCENDING)
                 }
                 .decodeList<Recipe>()
@@ -85,4 +99,67 @@ object RecipesStore {
             _failed.value = true
         }
     }
+}
+
+/** Home and Discover picks. Pure, so they test without a store. */
+object RecipePicks {
+    fun freeOfMonth(all: List<Recipe>, month: Int): Recipe? =
+        all.firstOrNull { it.isFree && it.kind == "dish" && month in it.months }
+
+    fun cookThisSeason(all: List<Recipe>, month: Int): List<Recipe> {
+        val dishes = all.filter { it.kind == "dish" && month in it.months }
+        return (dishes.filter { it.isFree } + dishes.filter { !it.isFree }).take(3)
+    }
+
+    fun lockedInSeason(all: List<Recipe>, month: Int, week: Int, limit: Int): List<Recipe> {
+        val pool = all.filter { !it.isFree && it.kind == "dish" && month in it.months }
+        if (pool.isEmpty()) return emptyList()
+        return (0 until minOf(limit, pool.size)).map { pool[(week + it) % pool.size] }
+    }
+
+    fun count(all: List<Recipe>, productId: String): Int = all.count { productId in it.productIds }
+}
+
+/** The parts of a recipe the list doesn't load. `body` is null when RLS hides it (locked, non-member). */
+data class RecipeDetail(
+    val intro: Map<String, String>,
+    val atTheFarm: Map<String, String>?,
+    val serves: Int?,
+    val ingredients: List<Ingredient>,
+    val body: Body?,
+) {
+    @Serializable
+    data class Ingredient(val position: Int = 0, val amount: String? = null, val label: Map<String, String> = emptyMap())
+    @Serializable
+    data class Body(val steps: List<Map<String, String>> = emptyList(), val tips: List<Map<String, String>> = emptyList())
+}
+
+@Serializable
+private data class RecipeDetailRow(
+    val intro: Map<String, String> = emptyMap(),
+    @SerialName("at_the_farm") val atTheFarm: Map<String, String>? = null,
+    val serves: Int? = null,
+    @SerialName("recipe_ingredients") val ingredients: List<RecipeDetail.Ingredient> = emptyList(),
+    @SerialName("recipe_bodies") val bodies: JsonElement? = null,
+) {
+    fun toDetail(): RecipeDetail {
+        // PostgREST embeds a one-to-one table as an object; tolerate an array or null too.
+        val one = when (bodies) {
+            is JsonObject -> bodies
+            is JsonArray -> bodies.firstOrNull() as? JsonObject
+            else -> null
+        }
+        val body = one?.let { runCatching { Json { ignoreUnknownKeys = true }.decodeFromJsonElement(RecipeDetail.Body.serializer(), it) }.getOrNull() }
+        return RecipeDetail(intro, atTheFarm, serves, ingredients.sortedBy { it.position }, body)
+    }
+}
+
+suspend fun RecipesStore.detail(id: String): RecipeDetail = try {
+    supabase.from("recipes")
+        .select(Columns.raw("intro,at_the_farm,serves,recipe_ingredients(position,amount,label),recipe_bodies(steps,tips)")) {
+            filter { eq("id", id) }
+        }
+        .decodeSingle<RecipeDetailRow>().toDetail()
+} catch (e: CancellationException) {
+    throw e
 }

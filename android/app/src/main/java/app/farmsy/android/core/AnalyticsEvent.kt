@@ -58,6 +58,8 @@ enum class AnalyticsEvent(val key: String) {
     INSTALL_REFERRER("install_referrer"),
     /** The glass menu opened. `source` says whether it came from the avatar or a swipe. */
     MENU_OPENED("menu_opened"),
+    /** A recipe detail opened. `locked` says whether the method was hidden. */
+    RECIPE_VIEWED("recipe_viewed"),
 }
 
 /// Property keys.
@@ -83,6 +85,9 @@ object AnalyticsProp {
     const val FARM = "farm"
     const val CAMPAIGN = "campaign"
     const val MEDIUM = "medium"
+    /** `recipe_viewed`: the recipe slug, and whether the method was locked. */
+    const val RECIPE = "recipe"
+    const val LOCKED = "locked"
     // On every event, added by Observability.capture.
     const val IS_MEMBER = "is_member"
     const val PLATFORM = "platform"
