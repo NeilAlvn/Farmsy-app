@@ -355,4 +355,13 @@
     <string name="recipe_method_locked">The method is part of Farmsy Plus.</string>
     <string name="recipe_unlock_all">Unlock all recipes</string>
     <string name="recipe_free_this_month">Free this month</string>
+    <string name="cook_this_season">Cook this season</string>
+    <string name="recipe_of_the_month">Recipe of the month</string>
+    <string name="more_from_the_season">More from the season</string>
+    <string name="all_recipes">All recipes</string>
+    <string name="see_recipes">See recipes</string>
+    <string name="one_recipe">1 recipe</string>
+    <string name="n_recipes_arg">%1$d recipes</string>
+    <string name="recipes_for_what_farms_sell_arg">%1$d recipes for what the farms sell</string>
+    <string name="n_in_season_now_arg">%1$d in season now</string>
 </resources>

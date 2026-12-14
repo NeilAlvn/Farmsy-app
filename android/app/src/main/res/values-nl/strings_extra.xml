@@ -353,4 +353,13 @@
     <string name="recipe_method_locked">De bereiding hoort bij Farmsy Plus.</string>
     <string name="recipe_unlock_all">Ontgrendel alle recepten</string>
     <string name="recipe_free_this_month">Gratis deze maand</string>
+    <string name="cook_this_season">Koken met dit seizoen</string>
+    <string name="recipe_of_the_month">Recept van de maand</string>
+    <string name="more_from_the_season">Meer uit het seizoen</string>
+    <string name="all_recipes">Alle recepten</string>
+    <string name="see_recipes">Bekijk recepten</string>
+    <string name="one_recipe">1 recept</string>
+    <string name="n_recipes_arg">%1$d recepten</string>
+    <string name="recipes_for_what_farms_sell_arg">%1$d recepten voor wat de boeren verkopen</string>
+    <string name="n_in_season_now_arg">%1$d nu in het seizoen</string>
 </resources>

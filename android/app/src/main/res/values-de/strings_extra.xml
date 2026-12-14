@@ -353,4 +353,13 @@
     <string name="recipe_method_locked">Die Zubereitung gehört zu Farmsy Plus.</string>
     <string name="recipe_unlock_all">Alle Rezepte freischalten</string>
     <string name="recipe_free_this_month">Gratis diesen Monat</string>
+    <string name="cook_this_season">Saisonal kochen</string>
+    <string name="recipe_of_the_month">Rezept des Monats</string>
+    <string name="more_from_the_season">Mehr aus der Saison</string>
+    <string name="all_recipes">Alle Rezepte</string>
+    <string name="see_recipes">Rezepte ansehen</string>
+    <string name="one_recipe">1 Rezept</string>
+    <string name="n_recipes_arg">%1$d Rezepte</string>
+    <string name="recipes_for_what_farms_sell_arg">%1$d Rezepte für das, was die Höfe verkaufen</string>
+    <string name="n_in_season_now_arg">%1$d jetzt in Saison</string>
 </resources>

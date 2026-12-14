@@ -353,4 +353,13 @@
     <string name="recipe_method_locked">La préparation fait partie de Farmsy Plus.</string>
     <string name="recipe_unlock_all">Débloquer toutes les recettes</string>
     <string name="recipe_free_this_month">Gratuit ce mois-ci</string>
+    <string name="cook_this_season">Cuisiner de saison</string>
+    <string name="recipe_of_the_month">Recette du mois</string>
+    <string name="more_from_the_season">Plus de la saison</string>
+    <string name="all_recipes">Toutes les recettes</string>
+    <string name="see_recipes">Voir les recettes</string>
+    <string name="one_recipe">1 recette</string>
+    <string name="n_recipes_arg">%1$d recettes</string>
+    <string name="recipes_for_what_farms_sell_arg">%1$d recettes pour ce que vendent les fermes</string>
+    <string name="n_in_season_now_arg">%1$d de saison en ce moment</string>
 </resources>

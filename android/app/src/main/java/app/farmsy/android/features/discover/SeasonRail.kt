@@ -2,6 +2,7 @@ package app.farmsy.android.features.discover
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,7 +45,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.farmsy.android.LocalSession
 import app.farmsy.android.LocalTrip
+import app.farmsy.android.core.Recipe
+import app.farmsy.android.core.RecipePicks
+import app.farmsy.android.core.RecipesStore
+import app.farmsy.android.features.recipes.RecipeCard
+import app.farmsy.android.features.recipes.RecipeDetailSheet
 import app.farmsy.android.R
 import app.farmsy.android.features.main.LocalShell
 import app.farmsy.android.features.main.AppTab
@@ -76,9 +82,12 @@ import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
 
-// The year as a vertical rail of twelve months, the current one large and
-// green, the past dimmed, the future plain. Nothing is locked: a month is a
+// The next twelve months as a vertical rail, starting at the current one
+// (large and green), the rest plain. Nothing is locked: a month is a
 // page you can read any time. The Android twin of iOS SeasonRail.swift.
+
+/// The twelve months starting at `now`: 12 gives 12, 1, 2 … 11.
+fun rotatedMonths(now: Int): List<Int> = (0 until 12).map { (now - 1 + it) % 12 + 1 }
 
 fun monthName(m: Int): String {
     val locale = Locale.getDefault()
@@ -92,9 +101,8 @@ private fun monthShort(m: Int): String {
 
 /// One month as a rail node: circle, connector, name, count, up to five thumbs.
 @Composable
-fun SeasonNode(m: Int, now: Int, items: List<SeasonalItem>, ideas: Int, onOpen: () -> Unit) {
+fun SeasonNode(m: Int, now: Int, isLast: Boolean, items: List<SeasonalItem>, ideas: Int, onOpen: () -> Unit) {
     val current = m == now
-    val past = m < now
     val peak = items.filter { it.isPeak(m) }
     val circle = if (current) 56.dp else 44.dp
     Row(
@@ -104,23 +112,17 @@ fun SeasonNode(m: Int, now: Int, items: List<SeasonalItem>, ideas: Int, onOpen: 
         Column(Modifier.width(56.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier.size(circle)
-                    .background(if (current) FarmsyColors.vivid else if (past) FarmsyColors.creamFill else FarmsyColors.surface, CircleShape)
-                    .then(if (!current && !past) Modifier.border(1.dp, FarmsyColors.hairline, CircleShape) else Modifier),
+                    .background(if (current) FarmsyColors.vivid else FarmsyColors.surface, CircleShape)
+                    .then(if (!current) Modifier.border(1.dp, FarmsyColors.hairline, CircleShape) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    monthShort(m), style = ui(if (current) 15.sp else 12.sp, FontWeight.Bold),
-                    color = if (past) FarmsyColors.inkFaint else FarmsyColors.ink,
-                )
+                Text(monthShort(m), style = ui(if (current) 15.sp else 12.sp, FontWeight.Bold), color = FarmsyColors.ink)
             }
-            if (m < 12) Box(Modifier.width(3.dp).weight(1f).background(FarmsyColors.hairline))
+            if (!isLast) Box(Modifier.width(3.dp).weight(1f).background(FarmsyColors.hairline))
         }
         Column(Modifier.weight(1f).padding(bottom = Space.s5), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    monthName(m), style = role(if (current) TextRole.HEADING else TextRole.SUBHEADING),
-                    color = if (past) FarmsyColors.inkMuted else FarmsyColors.ink,
-                )
+                Text(monthName(m), style = role(if (current) TextRole.HEADING else TextRole.SUBHEADING), color = FarmsyColors.ink)
                 if (current) Badge(stringResource(R.string.now_badge), fill = FarmsyColors.vivid, ink = FarmsyColors.ink)
             }
             Text(
@@ -128,7 +130,7 @@ fun SeasonNode(m: Int, now: Int, items: List<SeasonalItem>, ideas: Int, onOpen: 
                 style = role(TextRole.CAPTION), color = FarmsyColors.inkMuted,
             )
             if (items.isNotEmpty()) {
-                Row(Modifier.alpha(if (past) 0.55f else 1f), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                     peak.ifEmpty { items }.take(5).forEach { ProductImage(it.imageSlug, it.emoji, 40.dp, corner = 10.dp) }
                 }
             }
@@ -145,6 +147,11 @@ fun MonthSheet(month: Int, onDismiss: () -> Unit) {
     val language = remember { ShoppingItems.language(context) }
     val seasonItems by Seasons.items.collectAsState()
     val seasonIdeas by Seasons.ideas.collectAsState()
+    val profile by LocalSession.current.profile.collectAsState()
+    val hasFullAccess = profile?.hasFullAccess == true
+    val allRecipes by RecipesStore.all.collectAsState()
+    val cook = remember(allRecipes, month) { RecipePicks.cookThisSeason(allRecipes.orEmpty(), month) }
+    var openRecipe by remember { mutableStateOf<Recipe?>(null) }
     val items = remember(seasonItems, month) { Seasons.items(month, seasonItems) }
     val ideas = remember(seasonIdeas, month) { Seasons.ideas(month, seasonIdeas) }
 
@@ -188,8 +195,17 @@ fun MonthSheet(month: Int, onDismiss: () -> Unit) {
                     )
                 }
             }
+            if (cook.isNotEmpty()) {
+                SectionHeader(stringResource(R.string.cook_this_season))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                    cook.forEach { r ->
+                        RecipeCard(r, locked = !r.isFree && !hasFullAccess, modifier = Modifier.width(160.dp).tapCard { openRecipe = r })
+                    }
+                }
+            }
         }
     }
+    openRecipe?.let { RecipeDetailSheet(it, onDismiss = { openRecipe = null }) }
     openProduct?.let { item ->
         ProductBottomSheet(item.slug, fallbackLabel = item.label(language), fallbackEmoji = item.emoji) { openProduct = null }
     }
