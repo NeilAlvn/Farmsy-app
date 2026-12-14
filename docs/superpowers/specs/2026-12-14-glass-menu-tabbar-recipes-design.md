@@ -69,8 +69,8 @@ Chips (combine with AND): Vegetarisch (`vegetarian`), < 30 min (`minutes < 30`),
 
 Stretchy highlight behaviour:
 - On tap of another segment, the highlight's leading or trailing edge first stretches to cover both the old and the new segment (about 60% of the duration), then the far edge snaps in with a small overshoot.
-- Drag on the control moves the highlight with the finger and snaps to the nearest segment on lift.
-- iOS: highlight is a capsule whose `x` and `width` animate separately (edge toward the target with a fast spring, the trailing edge with a slower spring); glass on iOS 26, ink fill on older. Android: same with two `animateDpAsState` values.
+- Drag on the control hops the highlight segment by segment under the finger (each hop stretches and snaps).
+- iOS: highlight is a capsule whose `x` and `width` animate separately (edge toward the target with a fast spring, the trailing edge with a slower spring); ink fill on all versions (white labels need the contrast); the control's track is glass. Android: same with two `animateDpAsState` values.
 - Selected label: ink on the highlight; unselected: `inkMuted`.
 
 Access: free users see all cards; `is_free` recipes open, others show the lock and open Plus with trigger `recipe`. Recipes are the Pro feature (pivot 14 Dec 2026).
