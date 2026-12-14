@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Five tabs, one floating pill: Home · Shopping · Map · Discover · Recipes.
-/// Profile opens from the Home header. Sheets that any tab can raise — the farm
+/// The menu drawer opens from the Home header avatar (Community lives in it). Sheets that any tab can raise — the farm
 /// card, sign-in, the trip planner, the membership sheet — live here once, and
 /// screens reach them through `ShellActions` in the environment.
 enum AppTab: String, CaseIterable, Identifiable {
@@ -90,10 +90,11 @@ struct AppShell: View {
             showTab: { tab = $0 },
             openTrips: { requireAuth(.trips) { showTrips = true } },
             openProfile: {
+                closeRootSheets()
                 showProfile = true
                 Observability.capture(.menuOpened, [AnalyticsProp.source: AnalyticsValue.MenuSource.avatar.rawValue])
             },
-            openCommunity: { showProfile = false; showCommunity = true },
+            openCommunity: { closeRootSheets(); showProfile = false; showCommunity = true },
             openPlus: { trigger in plusTrigger = trigger; showPlus = true },
             openProduct: { productSlug = ProductRoute(slug: $0) })
     }
@@ -102,7 +103,6 @@ struct AppShell: View {
     /// navigates waits for the sheet to close first.
     private var communityActions: ShellActions {
         var a = actions
-        a.openFarm = { pin in afterCommunity = { openFarm(pin, source: .whatsNew) }; showCommunity = false }
         a.showTab = { t in afterCommunity = { tab = t }; showCommunity = false }
         a.openPlus = { trigger in afterCommunity = { plusTrigger = trigger; showPlus = true }; showCommunity = false }
         return a
@@ -120,6 +120,7 @@ struct AppShell: View {
                 HomeScreen().tag(AppTab.home).toolbar(.hidden, for: .tabBar)
                     .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { g in
                         if g.startLocation.x < 24, g.translation.width > 60, g.translation.width > abs(g.translation.height) {
+                            closeRootSheets()
                             showProfile = true
                             Observability.capture(.menuOpened, [AnalyticsProp.source: AnalyticsValue.MenuSource.swipe.rawValue])
                         }
@@ -175,7 +176,7 @@ struct AppShell: View {
                     .presentationContentInteraction(.scrolls)
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(Radius.sheet)
-                    // Same reason as Profile/Trips below: `FarmStatusSection`'s
+                    // Same reason as Trips below: `FarmStatusSection`'s
                     // "Confirmed today — see when with Plus" row calls
                     // `shell.openPlus(_:)` from inside this sheet, which needs
                     // to present ON TOP of the farm card, not get dropped by
@@ -194,7 +195,7 @@ struct AppShell: View {
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.5)))
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(Radius.sheet)
-                // Same reason as Profile above: nested so the route-preview
+                // Same reason as the farm card above: nested so the route-preview
                 // "Unlock the route" / "Show route" taps (Task 4) actually open
                 // Plus instead of doing nothing while the trip sheet is up, and
                 // so closing/purchasing returns to the same trip, now unlocked.
@@ -222,20 +223,21 @@ struct AppShell: View {
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(Radius.sheet)
         }
-        // The root presentation — used when none of Trips, Profile or the farm
+        // The root presentation — used when neither Trips nor the farm
         // card owns the request (every other Plus entry point — Shopping's
         // pinned bar, Home's lock card, the Map chip — calls `shell.openPlus(_:)`
         // while no AppShell-owned sheet is up, so this is the one they hit).
         .sheet(isPresented: showPlusAtRoot) { plusSheetContent() }
         // Root presentation for Auth, same shape as Plus above: used only when
-        // neither the farm card nor Profile — the two surfaces a signed-out
-        // `requireAuth`/`requestAuth` can fire from — owns the request.
+        // the farm card, the surface a signed-out `requireAuth`/`requestAuth`
+        // can fire from, does not own the request. (Community and the menu
+        // drawer close first and re-ask from the root.)
         .sheet(isPresented: showAuthAtRoot) { AuthView() }
         // Task 4 fix round 4: a sheet's presented content inherits the
         // environment of the view its `.sheet(...)` modifier is attached to —
         // and every `.sheet` above is attached to the chain built so far, so
         // these two have to be the LAST modifiers, after every `.sheet`, or
-        // none of the sheets (Trips, Profile, the farm card, ProductSheet,
+        // none of the sheets (Trips, Community, the farm card, ProductSheet,
         // the nested Plus sheets) see them and every `shell.*`/`requestAuth`
         // call from inside one silently reads the environment's default
         // no-op `ShellActions()` / no-op closure instead. This was also why
@@ -249,7 +251,7 @@ struct AppShell: View {
     /// One source of truth, `showPlus` — presented from whichever surface is
     /// frontmost. SwiftUI drops a second `.sheet(isPresented:)` request from a
     /// presenter that already has one up, so the same boolean is exposed as
-    /// four bindings (root / inside Trips / inside Profile / inside the farm
+    /// three bindings (root / inside Trips / inside the farm
     /// card), each true only when that surface should own the presentation,
     /// each writing back to the single `showPlus` on set.
     ///
@@ -262,7 +264,7 @@ struct AppShell: View {
     /// the request lands on the surface that is actually in front, and never
     /// twice.
     ///
-    /// Do NOT "harden" the farm-card bindings with `!showTrips && !showProfile`
+    /// Do NOT "harden" the farm-card bindings with `!showTrips`
     /// (that was tried and reverted): those flags go stale. Drag the farm card
     /// to its half detent, tap "Plan a route" on the live map behind it, and
     /// `showTrips` is set while the root presenter is busy with the card — so
@@ -283,9 +285,8 @@ struct AppShell: View {
     /// The same one-source-of-truth split as `showPlus` above, for `showAuth`,
     /// and the same rule: overlapping getters are fine, an unmounted sheet
     /// presents nothing, and the root only fires when nothing else is up.
-    /// The farm card, Profile and the Plus sheet all need the nested form
-    /// (Profile since final review #5: its "Sign in" no longer dismisses Profile
-    /// first; Plus since Task 3: the sheet opens signed out and its plan buttons
+    /// The farm card and the Plus sheet need the nested form
+    /// (Plus since Task 3: the sheet opens signed out and its plan buttons
     /// are where sign-in is asked for). Trips has none because it cannot be
     /// reached signed out, so nothing inside it ever asks for auth — if that
     /// changes, it wants a `showAuthInTrips` exactly like `showPlusInTrips`, and
@@ -300,7 +301,7 @@ struct AppShell: View {
     }
     /// The plan buttons inside the Plus sheet ask for auth when signed out; the
     /// sheet is up, so only a `.sheet` nested on it can present. Same rule as the
-    /// farm card and Profile above.
+    /// farm card above.
     private var showAuthInPlus: Binding<Bool> {
         Binding(get: { showAuth && showPlus }, set: { showAuth = $0 })
     }
@@ -330,6 +331,7 @@ struct AppShell: View {
     /// another tab switches to the map and flies to it, so "where is it" is
     /// always one tap from "what is it".
     private func openFarm(_ pin: FarmPin, source: AnalyticsValue.Source) {
+        if showCommunity { afterCommunity = { openFarm(pin, source: source) }; showCommunity = false; return }
         farmDetent = .fraction(0.55)   // always open at half
         showProfile = false
         if tab != .map { tab = .map }
@@ -337,6 +339,14 @@ struct AppShell: View {
         selectedPin = pin
         Observability.capture(.farmOpened, [AnalyticsProp.osmId: pin.osmId,
                                             AnalyticsProp.source: source.rawValue])
+    }
+
+    /// The trip planner and the farm card keep the map interactive behind them,
+    /// so the menu can be asked for while one is up. It would draw under the
+    /// sheet and make later presentations drop: close them first.
+    private func closeRootSheets() {
+        showTrips = false
+        selectedPin = nil
     }
 
     /// Runs `action` signed in; otherwise opens the sign-in sheet and says why.

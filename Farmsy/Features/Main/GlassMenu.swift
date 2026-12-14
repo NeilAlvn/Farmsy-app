@@ -17,7 +17,7 @@ struct GlassMenu: View {
                     .allowsHitTesting(isOpen)
                     .accessibilityHidden(true)
                 if isOpen {
-                    ProfileScreen(inDrawer: true, onClose: close)
+                    ProfileScreen(onClose: close)
                         .frame(width: width)
                         .frame(maxHeight: .infinity)
                         .background {

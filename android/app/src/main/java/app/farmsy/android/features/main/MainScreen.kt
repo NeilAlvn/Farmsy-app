@@ -123,14 +123,14 @@ import app.farmsy.android.ui.theme.FarmsyColors
 import kotlinx.coroutines.launch
 
 /// Five tabs, one floating pill: Home · Shopping · Map · Discover · Recipes
-/// (iOS AppShell). Profile opens from the Home header. Sheets that any tab can
+/// (iOS AppShell). The menu drawer opens from the Home header avatar; Community is a root sheet it opens. Sheets that any tab can
 /// raise — the farm card, sign-in, the trip planner, the membership sheet — live
 /// here once, and screens reach them through `LocalShell`.
 ///
 /// PORT NOTE (detents): the farm card and the trip planner stay detented sheets
 /// over the live content (`BottomSheetScaffold`, peek = the partial detent, the
 /// expanded state capped at 0.92 so a strip of the tab stays visible), exactly as
-/// before the redesign; Profile and Plus are modal sheets.
+/// before the redesign; Community and Plus are modal sheets.
 private enum class SheetRoute { FARM, TRIPS }
 
 /// Farmsy's own glyphs (res/drawable/ic_tab_*): a farmhouse, a basket, a
@@ -313,17 +313,10 @@ fun MainScreen() {
     val shell = remember {
         ShellActions(
             openFarm = { openFarm(it, AnalyticsValue.Source.WHATS_NEW) },
-            // Switching tab also closes any open sheet. Without this the tab
-            // changed underneath and the sheet stayed on top of it, so asking for
-            // the map from inside Trips or a product sheet looked like nothing
-            // happened. `FarmProductsSection` was already working around it by
-            // calling `onClose()` first; this makes that the default rather than
-            // something each call site has to remember.
-            // Switching tab closes whatever is covering it. Clearing `route` alone
-            // was not enough: a product sheet lives in `productSlug` and a profile
-            // in `showProfile`, so "take me to Shopping" from inside one of those
-            // changed the tab underneath and left the sheet on top, which reads as
-            // nothing having happened.
+            // Switching tab closes whatever is covering it: the farm/trip sheet
+            // (`route`), a product sheet, the menu drawer and Community. Without
+            // this the tab changed underneath and the sheet stayed on top, which
+            // reads as nothing having happened.
             showTab = { tab = it; route = null; productSlug = null; showProfile = false; showCommunity = false },
             openTrips = { requireAuth(AnalyticsValue.Trigger.TRIPS) { route = SheetRoute.TRIPS } },
             openProfile = { openMenu(AnalyticsValue.MenuSource.AVATAR) },

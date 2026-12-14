@@ -91,7 +91,7 @@ struct StretchySegmentedControl<T: Hashable>: View {
         settle?.cancel()
         let (to, from) = (CGFloat(to), CGFloat(from))
         if reduceMotion {
-            withAnimation(.easeInOut(duration: 0.2)) { lead = to; trail = to + 1 }
+            lead = to; trail = to + 1   // Reduce Motion: no slide, both edges jump
             return
         }
         let movingRight = to > from

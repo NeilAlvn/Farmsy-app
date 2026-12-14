@@ -45,7 +45,6 @@ import app.farmsy.android.ui.theme.PillButton
 import app.farmsy.android.ui.theme.PillSize
 import app.farmsy.android.ui.theme.PillVariant
 import app.farmsy.android.ui.theme.RowGroup
-import app.farmsy.android.ui.theme.ScreenHeader
 import app.farmsy.android.ui.theme.Space
 import app.farmsy.android.ui.theme.TextRole
 import app.farmsy.android.ui.theme.card
@@ -126,12 +125,12 @@ import app.farmsy.android.core.BadgeKind
 import app.farmsy.android.core.Contributions
 import coil.compose.AsyncImage
 
-/// Profile — opened from the Home header (iOS ProfileScreen). Identity,
+/// Profile — the menu drawer's content, opened from the Home header avatar (iOS ProfileScreen). Identity,
 /// membership, what Farmsy knows about you (radius, alerts), preferences, legal,
 /// and the way out.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit, inDrawer: Boolean = false) {
+fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
     val shell = LocalShell.current
     val context = LocalContext.current
     val session = LocalSession.current
@@ -249,25 +248,19 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit, inDrawer: Boolean
     val initials = session.displayName.split(" ").mapNotNull { it.firstOrNull() }.take(2)
         .joinToString("").uppercase().ifEmpty { "?" }
 
-    Column(Modifier.fillMaxSize().then(if (inDrawer) Modifier else Modifier.background(FarmsyColors.cream))) {
-        if (inDrawer) {
-            val first = session.displayName.split(" ").firstOrNull()
-            val hour = remember { java.time.LocalTime.now().hour }
-            val hello = stringResource(if (hour < 12) R.string.good_morning else if (hour < 18) R.string.good_afternoon else R.string.good_evening)
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Space.s4).padding(top = Space.s2),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    if (isAuthenticated && !first.isNullOrEmpty()) "$hello, $first" else stringResource(R.string.welcome_to_farmsy),
-                    style = role(TextRole.HEADING), color = FarmsyColors.ink, modifier = Modifier.weight(1f),
-                )
-                IconButton(Icons.Filled.Close, stringResource(R.string.close), small = true, onClick = onClose)
-            }
-        } else Box(Modifier.padding(top = Space.s2)) {
-            ScreenHeader(stringResource(R.string.profile), compact = true) {
-                IconButton(Icons.Filled.Close, stringResource(R.string.close), small = true, onClick = onClose)
-            }
+    Column(Modifier.fillMaxSize()) {
+        val first = session.displayName.split(" ").firstOrNull()
+        val hour = remember { java.time.LocalTime.now().hour }
+        val hello = stringResource(if (hour < 12) R.string.good_morning else if (hour < 18) R.string.good_afternoon else R.string.good_evening)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Space.s4).padding(top = Space.s2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (isAuthenticated && !first.isNullOrEmpty()) "$hello, $first" else stringResource(R.string.welcome_to_farmsy),
+                style = role(TextRole.HEADING), color = FarmsyColors.ink, modifier = Modifier.weight(1f),
+            )
+            IconButton(Icons.Filled.Close, stringResource(R.string.close), small = true, onClick = onClose)
         }
 
         Column(

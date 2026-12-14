@@ -88,7 +88,7 @@ fun GlassMenu(open: Boolean, onClose: () -> Unit, onOpenPlus: () -> Unit) {
                     },
             ) {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-                    ProfileScreen(onClose = onClose, onOpenPlus = onOpenPlus, inDrawer = true)
+                    ProfileScreen(onClose = onClose, onOpenPlus = onOpenPlus)
                 }
             }
         }

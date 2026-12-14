@@ -2,17 +2,14 @@ import SwiftUI
 import PhotosUI
 import UserNotifications
 
-/// Profile — opened from the Home header. Identity, membership, what Farmsy
-/// knows about you (radius, alerts), preferences, legal, and the way out.
+/// Profile — the menu drawer's content, opened from the Home header avatar.
+/// Identity, membership, what Farmsy knows about you (radius, alerts), preferences, legal, and the way out.
 struct ProfileScreen: View {
-    /// Inside the glass menu: greeting header, no opaque background.
-    var inDrawer = false
     var onClose: () -> Void = {}
     @AppStorage("searchRadiusKm") private var radiusKm = 15.0
     @State private var showSurvey = false
     @Environment(SessionStore.self) private var session
     @Environment(LanguageManager.self) private var language
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.requestAuth) private var requestAuth
     @Environment(\.shell) private var shell
     @Environment(\.scenePhase) private var scenePhase
@@ -160,10 +157,8 @@ struct ProfileScreen: View {
                 Text("Sign in to follow farms, plan trips and keep your list on every device.")
                     .role(.bodySm, .inkMuted)
                     .multilineTextAlignment(.center)
-                // No `dismiss()` first: the root presenter is still animating
-                // Profile out when the flag flips, and SwiftUI drops the
-                // request. Auth presents ON TOP of Profile instead
-                // (root presenter in AppShell), over the open menu.
+                // The menu stays open: auth presents from the shell's root
+                // presenter over the drawer.
                 Button(String(localized: "Sign in")) { Haptics.tap(); requestAuth() }
                     .buttonStyle(PillButtonStyle(.primary, size: .medium))
             }
@@ -225,24 +220,15 @@ struct ProfileScreen: View {
         return "\(hello), \(first)"
     }
 
-    private func close() { inDrawer ? onClose() : dismiss() }
-
     var body: some View {
         VStack(spacing: 0) {
-            if inDrawer {
-                HStack {
-                    Text(greeting).role(.heading)
-                    Spacer()
-                    IconButton("xmark", label: String(localized: "Close"), small: true) { onClose() }
-                }
-                .padding(.horizontal, Space.s4)
-                .padding(.top, Space.s2)
-            } else {
-                ScreenHeader(String(localized: "Profile"), compact: true) {
-                    IconButton("xmark", label: String(localized: "Close"), small: true) { dismiss() }
-                }
-                .padding(.top, Space.s2)
+            HStack {
+                Text(greeting).role(.heading)
+                Spacer()
+                IconButton("xmark", label: String(localized: "Close"), small: true) { onClose() }
             }
+            .padding(.horizontal, Space.s4)
+            .padding(.top, Space.s2)
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: Space.s8) {
@@ -332,7 +318,6 @@ struct ProfileScreen: View {
                 .padding(.bottom, Space.s8)
             }
         }
-        .background { if !inDrawer { Color.cream.ignoresSafeArea() } }
         .task { await session.refreshProfile() }
         .task { await refreshNotificationState() }
         .onChange(of: scenePhase) { _, phase in
@@ -370,7 +355,7 @@ struct ProfileScreen: View {
             Button("Sign out", role: .destructive) {
                 Task {
                     await session.signOut()
-                    close()
+                    onClose()
                 }
             }
         }
@@ -416,7 +401,7 @@ struct ProfileScreen: View {
         .fullScreenCover(item: $deletedState) { state in
             AccountDeletedView(remindStore: state.remindStore, source: state.source) {
                 deletedState = nil
-                close()
+                onClose()
             }
         }
     }
