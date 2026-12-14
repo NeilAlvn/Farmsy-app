@@ -89,6 +89,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.farmsy.android.BuildConfig
 import app.farmsy.android.LocalRequestAuth
+import app.farmsy.android.features.main.LocalShell
+import androidx.compose.material.icons.outlined.Groups
 import app.farmsy.android.LocalSession
 import app.farmsy.android.R
 import app.farmsy.android.ui.theme.FarmsyColors
@@ -129,7 +131,8 @@ import coil.compose.AsyncImage
 /// and the way out.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
+fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit, inDrawer: Boolean = false) {
+    val shell = LocalShell.current
     val context = LocalContext.current
     val session = LocalSession.current
     val requestAuth = LocalRequestAuth.current
@@ -246,8 +249,22 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
     val initials = session.displayName.split(" ").mapNotNull { it.firstOrNull() }.take(2)
         .joinToString("").uppercase().ifEmpty { "?" }
 
-    Column(Modifier.fillMaxSize().background(FarmsyColors.cream)) {
-        Box(Modifier.padding(top = Space.s2)) {
+    Column(Modifier.fillMaxSize().then(if (inDrawer) Modifier else Modifier.background(FarmsyColors.cream))) {
+        if (inDrawer) {
+            val first = session.displayName.split(" ").firstOrNull()
+            val hour = remember { java.time.LocalTime.now().hour }
+            val hello = stringResource(if (hour < 12) R.string.good_morning else if (hour < 18) R.string.good_afternoon else R.string.good_evening)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Space.s4).padding(top = Space.s2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (isAuthenticated && !first.isNullOrEmpty()) "$hello, $first" else stringResource(R.string.welcome_to_farmsy),
+                    style = role(TextRole.HEADING), color = FarmsyColors.ink, modifier = Modifier.weight(1f),
+                )
+                IconButton(Icons.Filled.Close, stringResource(R.string.close), small = true, onClick = onClose)
+            }
+        } else Box(Modifier.padding(top = Space.s2)) {
             ScreenHeader(stringResource(R.string.profile), compact = true) {
                 IconButton(Icons.Filled.Close, stringResource(R.string.close), small = true, onClick = onClose)
             }
@@ -357,6 +374,7 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
             }
 
             RowGroup(stringResource(R.string.community)) {
+                ListRow(Icons.Outlined.Groups, stringResource(R.string.community)) { shell.openCommunity() }
                 ListRow(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.give_feedback)) { showSurvey = true }
                 // Refer friends, for signed-in users only — a guest has no code to
                 // share. Opens the web invite page rather than duplicating the whole

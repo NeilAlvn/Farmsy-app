@@ -34,7 +34,8 @@ import app.farmsy.android.features.discover.DiscoverScreen
 import app.farmsy.android.features.discover.ProductBottomSheet
 import app.farmsy.android.features.home.HomeScreen
 import app.farmsy.android.features.map.ProUpsellSheet
-import app.farmsy.android.features.profile.ProfileScreen
+import app.farmsy.android.features.community.CommunityScreen
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.farmsy.android.features.shopping.ShoppingScreen
 import app.farmsy.android.ui.theme.Radius
 import app.farmsy.android.ui.theme.Space
@@ -147,6 +148,8 @@ class ShellActions(
     val showTab: (AppTab) -> Unit = {},
     val openTrips: () -> Unit = {},
     val openProfile: () -> Unit = {},
+    /// The Community feed, in a sheet of its own over everything (also from the menu).
+    val openCommunity: () -> Unit = {},
     /// Opens the one Plus sheet, saying what asked for it. The sheet reports
     /// `paywall_viewed` with that trigger when it appears, so a call site can
     /// neither forget to report nor report a paywall that never showed.
@@ -255,6 +258,7 @@ fun MainScreen() {
     var selectedPin by remember { mutableStateOf<FarmPin?>(null) }
     var focusPin by remember { mutableStateOf<FarmPin?>(null) }
     var showProfile by remember { mutableStateOf(false) }
+    var showCommunity by remember { mutableStateOf(false) }
     var showPlus by remember { mutableStateOf(false) }
     // What asked for the Plus sheet — read once by the sheet itself, in a
     // LaunchedEffect, so `paywall_viewed` fires exactly once per presentation.
@@ -279,6 +283,7 @@ fun MainScreen() {
     /// another tab switches to the map and flies to it, so "where is it" is
     /// always one tap from "what is it".
     fun openFarm(pin: FarmPin, source: AnalyticsValue.Source) {
+        showProfile = false
         tab = AppTab.MAP
         selectedPin = pin
         focusPin = pin
@@ -300,6 +305,12 @@ fun MainScreen() {
         }
     }
 
+    // ponytail: no edge swipe on Android, the system back gesture owns the left edge.
+    fun openMenu(source: AnalyticsValue.MenuSource) {
+        showProfile = true
+        Observability.capture(AnalyticsEvent.MENU_OPENED, mapOf(AnalyticsProp.SOURCE to source.key))
+    }
+
     val shell = remember {
         ShellActions(
             openFarm = { openFarm(it, AnalyticsValue.Source.WHATS_NEW) },
@@ -316,7 +327,8 @@ fun MainScreen() {
             // nothing having happened.
             showTab = { tab = it; route = null; productSlug = null; showProfile = false },
             openTrips = { requireAuth(AnalyticsValue.Trigger.TRIPS) { route = SheetRoute.TRIPS } },
-            openProfile = { showProfile = true },
+            openProfile = { openMenu(AnalyticsValue.MenuSource.AVATAR) },
+            openCommunity = { showProfile = false; showCommunity = true },
             openPlus = { trigger -> plusTrigger = trigger; showPlus = true },
             openProduct = { productSlug = it },
         )
@@ -433,8 +445,19 @@ fun MainScreen() {
     // to the default no-op `ShellActions()`. Every `shell.*` call made from
     // the Trips or Farm sheet — including Task 4's "Unlock the route" —  did
     // nothing. Wrapping the whole `BottomSheetScaffold` call fixes both.
+    // The content behind the menu shrinks a little (not under reduced motion) and is
+    // hidden from TalkBack while the menu is open.
+    val menuContext = LocalContext.current
+    val reduceMotion = remember {
+        android.provider.Settings.Global.getFloat(menuContext.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+    val behindScale by animateFloatAsState(if (showProfile && !reduceMotion) 0.94f else 1f, label = "menuScale")
     CompositionLocalProvider(LocalShell provides shell) {
+    Box(Modifier.fillMaxSize()) {
     BottomSheetScaffold(
+        modifier = Modifier
+            .graphicsLayer { scaleX = behindScale; scaleY = behindScale }
+            .then(if (showProfile) Modifier.clearAndSetSemantics {} else Modifier),
         scaffoldState = scaffoldState,
         sheetPeekHeight = peek,
         sheetContainerColor = FarmsyColors.cream,
@@ -503,24 +526,45 @@ fun MainScreen() {
             )
         }
     }
+
+    GlassMenu(
+        open = showProfile,
+        onClose = { showProfile = false },
+        onOpenPlus = {
+            plusTrigger = AnalyticsValue.Trigger.PROFILE
+            showProfile = false
+            showPlus = true
+        },
+    )
+    }
     }
 
-    if (showProfile) {
+    // Community is a root sheet, not a child of the menu: its actions (open a farm,
+    // switch tab, sign in, Plus) close it first so nothing stays on top of the result.
+    if (showCommunity) {
+        val close = { showCommunity = false }
+        val communityShell = remember(shell) {
+            ShellActions(
+                openFarm = { close(); shell.openFarm(it) },
+                showTab = { close(); shell.showTab(it) },
+                openTrips = { close(); shell.openTrips() },
+                openProfile = { close(); shell.openProfile() },
+                openCommunity = shell.openCommunity,
+                openPlus = { close(); shell.openPlus(it) },
+                openProduct = { close(); shell.openProduct(it) },
+            )
+        }
         ModalBottomSheet(
-            onDismissRequest = { showProfile = false },
+            onDismissRequest = close,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = FarmsyColors.cream,
             shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet),
         ) {
-            Box(Modifier.fillMaxWidth().fillMaxHeight(0.96f).navigationBarsPadding()) {
-                ProfileScreen(
-                    onClose = { showProfile = false },
-                    onOpenPlus = {
-                        plusTrigger = AnalyticsValue.Trigger.PROFILE
-                        showProfile = false
-                        showPlus = true
-                    },
-                )
+            CompositionLocalProvider(
+                LocalShell provides communityShell,
+                LocalRequestAuth provides { close(); requestAuth() },
+            ) {
+                Box(Modifier.fillMaxWidth().fillMaxHeight(0.96f).navigationBarsPadding()) { CommunityScreen() }
             }
         }
     }

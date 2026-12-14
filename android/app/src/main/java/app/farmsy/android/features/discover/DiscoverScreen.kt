@@ -301,7 +301,7 @@ fun DiscoverScreen() {
         }
         if (recent.isNotEmpty()) {
             item {
-                SectionHeader(stringResource(R.string.from_the_community), stringResource(R.string.see_all) to { shell.openProfile() /* Community moves into the menu in Task 8 */ })
+                SectionHeader(stringResource(R.string.from_the_community), stringResource(R.string.see_all) to { shell.openCommunity() })
             }
             items(recent.take(2), key = { "ping-" + it.id }) { ping ->
                 val farm = farms.pinForOsmId(ping.farmOsmId)

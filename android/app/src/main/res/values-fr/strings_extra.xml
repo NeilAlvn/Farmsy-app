@@ -338,4 +338,5 @@
     <string name="recipes_empty_text">Try another filter.</string>
     <string name="recipes_load_failed">Couldn\'t load recipes.</string>
     <string name="recipes">Recipes</string>
+    <string name="welcome_to_farmsy">Welcome to Farmsy</string>
 </resources>

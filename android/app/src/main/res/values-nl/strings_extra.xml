@@ -338,4 +338,5 @@
     <string name="recipes_empty_title">Hier nog geen recepten</string>
     <string name="recipes_empty_text">Probeer een ander filter.</string>
     <string name="recipes_load_failed">Recepten laden lukt niet.</string>
+    <string name="welcome_to_farmsy">Welkom bij Farmsy</string>
 </resources>
