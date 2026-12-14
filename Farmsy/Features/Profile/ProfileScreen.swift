@@ -180,7 +180,8 @@ struct ProfileScreen: View {
                 stat(stats.map { "\($0.badges)" } ?? "—", String(localized: "badges"), "medal.fill")
             }
             Divider().overlay(Color.hairline)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: Space.s4) {
+            // Three columns: the menu panel is narrower than the old full-screen Profile.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: Space.s4) {
                 ForEach(BadgeKind.allCases) { kind in
                     let earned = contributions.has(kind)
                     Button { Haptics.tap(); badgeSheet = kind } label: {

@@ -62,7 +62,8 @@ struct StretchySegmentedControl<T: Hashable>: View {
                         Text(title(o))
                             .font(.ui(14, .semibold))
                             .foregroundStyle(o == selection ? Color.white : Color.inkMuted)
-                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .padding(.horizontal, 8) // keep the label inside the highlight's 4pt inset
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(Rectangle())
                             .onTapGesture { select(o) }

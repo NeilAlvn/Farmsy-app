@@ -101,9 +101,13 @@ fun <T> StretchySegmentedControl(options: List<T>, selected: T, onSelect: (T) ->
                         .semantics { this.selected = on },
                     contentAlignment = Alignment.Center,
                 ) {
+                    // Shrink a label that doesn't fit (e.g. "Nu in seizoen") instead of clipping it.
+                    var size by remember(o) { mutableStateOf(14.sp) }
                     Text(
-                        title(o), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        title(o), fontSize = size, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
                         color = if (on) Color.White else FarmsyColors.inkMuted,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        onTextLayout = { if (it.hasVisualOverflow && size > 10.sp) size *= 0.92f },
                     )
                 }
             }

@@ -548,10 +548,10 @@ private fun ContributionsCard(
             Stat(stats?.badges?.toString() ?: "—", stringResource(R.string.stat_badges), Icons.Filled.EmojiEvents, Modifier.weight(1f))
         }
         HorizontalDivider(color = FarmsyColors.hairline)
-        // Eight badges in four columns: two rows of a fixed height, so the grid
-        // lays out inside the scrolling column without its own scrolling.
+        // Eight badges in three columns (the menu panel is narrow): three rows of a
+        // fixed height, so the grid lays out inside the scrolling column without its own scrolling.
         LazyVerticalGrid(
-            GridCells.Fixed(4), Modifier.fillMaxWidth().height(200.dp), userScrollEnabled = false,
+            GridCells.Fixed(3), Modifier.fillMaxWidth().height(300.dp), userScrollEnabled = false,
             verticalArrangement = Arrangement.spacedBy(Space.s4),
         ) {
             items(BadgeKind.entries) { kind ->
