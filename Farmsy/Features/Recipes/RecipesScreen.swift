@@ -4,9 +4,9 @@ import SwiftUI
 /// Free recipes open for everyone; the rest are Plus (pivot 14 Dec 2026).
 struct RecipesScreen: View {
     @Environment(SessionStore.self) private var session
-    @Environment(\.shell) private var shell
     @State private var store = RecipesStore.shared
     @State private var filter = RecipeFilter()
+    @State private var selected: Recipe?
 
     private let month = Calendar.current.component(.month, from: .now)
     private let lang = Locale.current.language.languageCode?.identifier ?? "nl"
@@ -27,6 +27,12 @@ struct RecipesScreen: View {
                     EmptyState(icon: "fork.knife", title: String(localized: "No recipes here yet"),
                                text: String(localized: "Try another filter."))
                 } else {
+                    if filter.segment == .inSeason, let free = store.freeOfMonth(month) {
+                        VStack(alignment: .leading, spacing: Space.s2) {
+                            Badge(text: String(localized: "Free this month"))
+                            card(free)
+                        }
+                    }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.s3), GridItem(.flexible())], spacing: Space.s3) {
                         ForEach(shown) { card($0) }
                     }
@@ -37,6 +43,7 @@ struct RecipesScreen: View {
         }
         .background(Color.cream.ignoresSafeArea())
         .task { await store.loadIfNeeded() }
+        .recipeSheet($selected)
     }
 
     private var chips: some View {
@@ -55,31 +62,12 @@ struct RecipesScreen: View {
         }
     }
 
-    private func card(_ r: Recipe) -> some View {
-        let locked = !r.isFree && !session.hasFullAccess
-        return Button {
+    private func card(_ r: Recipe, width: CGFloat? = nil) -> some View {
+        Button {
             Haptics.tap()
-            if locked { shell.openPlus(.recipe) }
-            // Unlocked: opens the recipe detail (separate spec); nothing yet.
+            selected = r
         } label: {
-            VStack(alignment: .leading, spacing: Space.s2) {
-                ZStack(alignment: .topTrailing) {
-                    // ponytail: placeholder tile; wire AsyncImage once the image_path storage format is known.
-                    RoundedRectangle(cornerRadius: Radius.tile).fill(Color.creamFill)
-                        .overlay(Image(systemName: "fork.knife").font(.system(size: 28)).foregroundStyle(Color.inkFaint))
-                        .aspectRatio(1, contentMode: .fit)
-                    if locked {
-                        Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
-                            .padding(6).glassSurface(Circle()).padding(Space.s2)
-                    }
-                }
-                Text(r.title(lang: lang)).role(.subheading).lineLimit(2).multilineTextAlignment(.leading)
-                HStack(spacing: Space.s2) {
-                    if let m = r.minutes { Text("\(m) min") }
-                    if r.vegetarian { Image(systemName: "leaf") }
-                }
-                .role(.caption, .inkMuted)
-            }
+            RecipeCard(recipe: r, locked: !r.isFree && !session.hasFullAccess, width: width)
         }
         .buttonStyle(.plain)
     }

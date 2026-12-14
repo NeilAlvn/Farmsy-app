@@ -1,0 +1,65 @@
+import SwiftUI
+
+/// One recipe tile: photo, title, minutes. Locked recipes get a glass lock badge.
+/// A recipe without a photo (or one that fails to load) shows the fork-and-knife tile.
+struct RecipeCard: View {
+    let recipe: Recipe
+    let locked: Bool
+    var width: CGFloat? = nil
+
+    private let lang = Locale.current.language.languageCode?.identifier ?? "nl"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            ZStack(alignment: .topTrailing) {
+                RecipeImage(url: recipe.imageURL)
+                if locked {
+                    Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
+                        .padding(6).glassSurface(Circle()).padding(Space.s2)
+                        .accessibilityLabel(String(localized: "Farmsy Plus"))
+                }
+            }
+            Text(recipe.title(lang: lang)).role(.subheading).lineLimit(2).multilineTextAlignment(.leading)
+            if let m = recipe.minutes { Text("\(m) min").role(.caption, .inkMuted) }
+        }
+        .frame(width: width, alignment: .leading)
+    }
+}
+
+/// 4:3 photo with the placeholder tile as empty and failure state.
+struct RecipeImage: View {
+    let url: URL?
+    var radius: CGFloat = Radius.tile
+
+    var body: some View {
+        Color.creamFill
+            .aspectRatio(4 / 3, contentMode: .fit)
+            .overlay {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        Image(systemName: "fork.knife").font(.system(size: 28)).foregroundStyle(Color.inkFaint)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: radius))
+    }
+}
+
+#Preview {
+    HStack {
+        RecipeCard(recipe: .sample, locked: false, width: 170)
+        RecipeCard(recipe: .sample, locked: true, width: 170)
+    }
+    .padding().background(Color.cream)
+}
+
+#if DEBUG
+extension Recipe {
+    /// Preview-only sample.
+    static let sample = Recipe(id: UUID(), slug: "pompoensoep", kind: .dish, course: "soup", vegetarian: true,
+                               months: [10, 11], isFree: false,
+                               title: ["nl": "Pompoensoep met gerookte kaas", "en": "Pumpkin soup with smoked cheese"], minutes: 35)
+}
+#endif
