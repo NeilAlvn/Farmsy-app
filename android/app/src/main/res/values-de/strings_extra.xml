@@ -346,4 +346,11 @@
     <string name="pro3_sub">Jedes Rezept, jeder Einkoch-Ratgeber und Aufbewahrungstipp für das, was die Höfe diesen Monat verkaufen.</string>
     <string name="pro3_row_routes_list">Routen und Einkaufsliste</string>
     <string name="pro3_row_recipes">Alle Rezepte, Einkochen und Aufbewahren</string>
+    <string name="recipe_ingredients">Zutaten</string>
+    <string name="recipe_method">Zubereitung</string>
+    <string name="recipe_tips">Tipps</string>
+    <string name="recipe_at_the_farm">Auf dem Hof</string>
+    <string name="recipe_method_locked">Die Zubereitung gehört zu Farmsy Plus.</string>
+    <string name="recipe_unlock_all">Alle Rezepte freischalten</string>
+    <string name="recipe_free_this_month">Gratis diesen Monat</string>
 </resources>

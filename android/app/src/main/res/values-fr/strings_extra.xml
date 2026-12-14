@@ -346,4 +346,11 @@
     <string name="pro3_sub">Chaque recette, guide de conserves et astuce de conservation pour ce que les fermes vendent ce mois-ci.</string>
     <string name="pro3_row_routes_list">Itinéraires et liste de courses</string>
     <string name="pro3_row_recipes">Toutes les recettes, conserves et conservation</string>
+    <string name="recipe_ingredients">Ingrédients</string>
+    <string name="recipe_method">Préparation</string>
+    <string name="recipe_tips">Astuces</string>
+    <string name="recipe_at_the_farm">À la ferme</string>
+    <string name="recipe_method_locked">La préparation fait partie de Farmsy Plus.</string>
+    <string name="recipe_unlock_all">Débloquer toutes les recettes</string>
+    <string name="recipe_free_this_month">Gratuit ce mois-ci</string>
 </resources>

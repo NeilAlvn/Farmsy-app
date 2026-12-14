@@ -39,17 +39,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.farmsy.android.LocalSession
 import app.farmsy.android.R
-import app.farmsy.android.core.AnalyticsValue
 import app.farmsy.android.core.Recipe
 import app.farmsy.android.core.RecipeFilter
+import app.farmsy.android.core.RecipePicks
 import app.farmsy.android.core.RecipeSegment
 import app.farmsy.android.core.RecipesStore
-import app.farmsy.android.features.main.LocalShell
+import app.farmsy.android.ui.theme.Badge
 import app.farmsy.android.ui.theme.Chip
 import app.farmsy.android.ui.theme.EmptyState
 import app.farmsy.android.ui.theme.FarmsyColors
@@ -64,26 +65,26 @@ import app.farmsy.android.ui.theme.rememberTapHaptic
 import app.farmsy.android.ui.theme.role
 import kotlinx.coroutines.launch
 import java.util.Calendar
-import java.util.Locale
 
 /** The Recipes tab: stretchy segment filter, chips, two-column grid. Free recipes open for everyone, the rest are Plus. */
 @Composable
 fun RecipesScreen() {
-    val shell = LocalShell.current
     val profile by LocalSession.current.profile.collectAsState()
     val hasFullAccess = profile?.hasFullAccess == true
     val all by RecipesStore.all.collectAsState()
     val failed by RecipesStore.failed.collectAsState()
     val scope = rememberCoroutineScope()
     var filter by remember { mutableStateOf(RecipeFilter()) }
+    var selected by remember { mutableStateOf<Recipe?>(null) }
     val month = remember { Calendar.getInstance().get(Calendar.MONTH) + 1 }
-    val lang = remember { Locale.getDefault().language }
     val tap = rememberTapHaptic()
 
     LaunchedEffect(Unit) { RecipesStore.loadIfNeeded() }
     val loaded = all
     val shown = remember(loaded, filter, month) { loaded?.let { filter.apply(it, month) }.orEmpty() }
     val full = GridItemSpan(2)
+    val freeOfMonth = remember(loaded, month) { loaded?.let { RecipePicks.freeOfMonth(it, month) } }
+    selected?.let { RecipeDetailSheet(it, onDismiss = { selected = null }) }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -127,42 +128,18 @@ fun RecipesScreen() {
             shown.isEmpty() -> item(span = { full }) {
                 EmptyState(Icons.Outlined.Restaurant, stringResource(R.string.recipes_empty_title), stringResource(R.string.recipes_empty_text))
             }
-            else -> items(shown, key = { it.id }) { r ->
-                val locked = !r.isFree && !hasFullAccess
-                RecipeCard(r, lang, locked) {
-                    tap()
-                    if (locked) shell.openPlus(AnalyticsValue.Trigger.RECIPE)
-                    // Unlocked: opens the recipe detail (separate spec); nothing yet.
+            else -> {
+                if (filter.segment == RecipeSegment.IN_SEASON && freeOfMonth != null) item(span = { full }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+                        Badge(stringResource(R.string.recipe_free_this_month))
+                        RecipeCard(freeOfMonth, false, Modifier.tapTarget { tap(); selected = freeOfMonth })
+                    }
+                }
+                items(shown, key = { it.id }) { r ->
+                    val locked = !r.isFree && !hasFullAccess
+                    RecipeCard(r, locked, Modifier.tapTarget { tap(); selected = r })
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RecipeCard(r: Recipe, lang: String, locked: Boolean, onClick: () -> Unit) {
-    Column(
-        Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(Space.s2),
-    ) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).background(FarmsyColors.creamFill, RoundedCornerShape(Radius.tile)),
-            contentAlignment = Alignment.Center,
-        ) {
-            // ponytail: placeholder tile; wire an image loader once the image_path storage format is known.
-            Icon(Icons.Outlined.Restaurant, null, tint = FarmsyColors.inkFaint, modifier = Modifier.size(28.dp))
-            if (locked) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(Space.s2).glassSurface(CircleShape).padding(6.dp),
-                ) {
-                    Icon(Icons.Filled.Lock, stringResource(R.string.locked), tint = FarmsyColors.ink, modifier = Modifier.size(12.dp))
-                }
-            }
-        }
-        Text(r.title(lang), style = role(TextRole.SUBHEADING), color = FarmsyColors.ink, maxLines = 2)
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), verticalAlignment = Alignment.CenterVertically) {
-            r.minutes?.let { Text("$it min", style = role(TextRole.CAPTION), color = FarmsyColors.inkMuted) }
-            if (r.vegetarian) Icon(Icons.Outlined.Eco, null, tint = FarmsyColors.inkMuted, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -188,3 +165,7 @@ private fun courseTitle(c: String): String = stringResource(
         else -> R.string.recipes_course_leftovers
     },
 )
+
+private fun Modifier.tapTarget(onClick: () -> Unit) = composed {
+    clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+}

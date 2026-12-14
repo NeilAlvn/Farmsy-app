@@ -346,4 +346,11 @@
     <string name="pro3_sub">Elk recept, elke inmaakgids en bewaartip voor wat de boeren deze maand verkopen.</string>
     <string name="pro3_row_routes_list">Routes en boodschappenlijst</string>
     <string name="pro3_row_recipes">Alle recepten, inmaken en bewaren</string>
+    <string name="recipe_ingredients">Ingrediënten</string>
+    <string name="recipe_method">Bereiding</string>
+    <string name="recipe_tips">Tips</string>
+    <string name="recipe_at_the_farm">Bij de boer</string>
+    <string name="recipe_method_locked">De bereiding hoort bij Farmsy Plus.</string>
+    <string name="recipe_unlock_all">Ontgrendel alle recepten</string>
+    <string name="recipe_free_this_month">Gratis deze maand</string>
 </resources>

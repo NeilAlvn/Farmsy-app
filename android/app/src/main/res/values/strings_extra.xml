@@ -348,4 +348,11 @@
     <string name="pro3_sub">Every recipe, preserving guide and storage tip for what the farms sell this month.</string>
     <string name="pro3_row_routes_list">Routes and shopping list</string>
     <string name="pro3_row_recipes">All recipes, preserving and storing</string>
+    <string name="recipe_ingredients">Ingredients</string>
+    <string name="recipe_method">Method</string>
+    <string name="recipe_tips">Tips</string>
+    <string name="recipe_at_the_farm">At the farm</string>
+    <string name="recipe_method_locked">The method is part of Farmsy Plus.</string>
+    <string name="recipe_unlock_all">Unlock all recipes</string>
+    <string name="recipe_free_this_month">Free this month</string>
 </resources>
