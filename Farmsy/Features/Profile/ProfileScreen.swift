@@ -8,7 +8,6 @@ struct ProfileScreen: View {
     /// Inside the glass menu: greeting header, no opaque background.
     var inDrawer = false
     var onClose: () -> Void = {}
-    @State private var showCommunity = false
     @AppStorage("searchRadiusKm") private var radiusKm = 15.0
     @State private var showSurvey = false
     @Environment(SessionStore.self) private var session
@@ -237,7 +236,7 @@ struct ProfileScreen: View {
                     IconButton("xmark", label: String(localized: "Close"), small: true) { onClose() }
                 }
                 .padding(.horizontal, Space.s4)
-                .padding(.top, Space.s12)
+                .padding(.top, Space.s2)
             } else {
                 ScreenHeader(String(localized: "Profile"), compact: true) {
                     IconButton("xmark", label: String(localized: "Close"), small: true) { dismiss() }
@@ -288,7 +287,7 @@ struct ProfileScreen: View {
                     }
 
                     RowGroup(title: String(localized: "Community")) {
-                        Row(icon: "person.2", title: String(localized: "Community")) { showCommunity = true }
+                        Row(icon: "person.2", title: String(localized: "Community")) { shell.openCommunity() }
                         Row(icon: "text.bubble", title: String(localized: "Give feedback")) { showSurvey = true }
                         if session.isAuthenticated {
                             Row(icon: "gift", title: String(localized: "Refer friends")) {
@@ -353,12 +352,6 @@ struct ProfileScreen: View {
         .sheet(item: $badgeSheet) { kind in
             BadgeSheet(kind: kind, earned: contributions.has(kind))
                 .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(Radius.sheet)
-        }
-        .sheet(isPresented: $showCommunity) {
-            CommunityScreen()
-                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(Radius.sheet)
         }

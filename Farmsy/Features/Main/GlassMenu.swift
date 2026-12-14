@@ -5,7 +5,7 @@ import SwiftUI
 struct GlassMenu: View {
     @Binding var isOpen: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drag: CGFloat = 0
+    @GestureState private var drag: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
@@ -20,17 +20,25 @@ struct GlassMenu: View {
                     ProfileScreen(inDrawer: true, onClose: close)
                         .frame(width: width)
                         .frame(maxHeight: .infinity)
-                        .glassSurface(UnevenRoundedRectangle(bottomTrailingRadius: Radius.sheet, topTrailingRadius: Radius.sheet))
-                        .ignoresSafeArea(edges: .vertical)
+                        .background {
+                            Color.clear
+                                .glassSurface(UnevenRoundedRectangle(bottomTrailingRadius: Radius.sheet, topTrailingRadius: Radius.sheet))
+                                .ignoresSafeArea()
+                        }
                         .offset(x: min(0, drag))
-                        .gesture(DragGesture()
-                            .onChanged { drag = $0.translation.width }
+                        // Horizontal drags only, so the list inside keeps scrolling.
+                        .simultaneousGesture(DragGesture(minimumDistance: 20)
+                            .updating($drag) { g, state, _ in
+                                if abs(g.translation.width) > abs(g.translation.height) { state = g.translation.width }
+                            }
                             .onEnded { g in
+                                guard abs(g.translation.width) > abs(g.translation.height) else { return }
                                 if g.translation.width < -width / 3 || g.predictedEndTranslation.width < -width / 2 { close() }
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { drag = 0 }
                             })
                         .transition(reduceMotion ? .opacity : .move(edge: .leading))
+                        .accessibilityElement(children: .contain)
                         .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape) { close() }
                 }
             }
         }

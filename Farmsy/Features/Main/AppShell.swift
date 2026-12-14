@@ -30,6 +30,8 @@ struct ShellActions {
     var showTab: (AppTab) -> Void = { _ in }
     var openTrips: () -> Void = {}
     var openProfile: () -> Void = {}
+    /// Closes the menu and opens Community as a root sheet.
+    var openCommunity: () -> Void = {}
     /// Opens the one Plus sheet, saying what asked for it. The sheet reports
     /// `paywall_viewed` with that trigger when it appears, so a call site can
     /// neither forget to report nor report a paywall that never showed.
@@ -65,6 +67,10 @@ struct AppShell: View {
     @State private var showAuth = false
     @State private var showProfile = false
     @State private var showTrips = false
+    @State private var showCommunity = false
+    /// What a Community sheet action asked for; runs once the sheet is gone,
+    /// because a second presentation requested while it is up is dropped.
+    @State private var afterCommunity: (() -> Void)?
     @State private var showPlus = false
     /// What asked for the Plus sheet — read once by the sheet itself, in
     /// `onAppear`, so `paywall_viewed` fires exactly once per presentation.
@@ -87,8 +93,19 @@ struct AppShell: View {
                 showProfile = true
                 Observability.capture(.menuOpened, [AnalyticsProp.source: AnalyticsValue.MenuSource.avatar.rawValue])
             },
+            openCommunity: { showProfile = false; showCommunity = true },
             openPlus: { trigger in plusTrigger = trigger; showPlus = true },
             openProduct: { productSlug = ProductRoute(slug: $0) })
+    }
+
+    /// The shell actions as Community sees them: anything that presents or
+    /// navigates waits for the sheet to close first.
+    private var communityActions: ShellActions {
+        var a = actions
+        a.openFarm = { pin in afterCommunity = { openFarm(pin, source: .whatsNew) }; showCommunity = false }
+        a.showTab = { t in afterCommunity = { tab = t }; showCommunity = false }
+        a.openPlus = { trigger in afterCommunity = { plusTrigger = trigger; showPlus = true }; showCommunity = false }
+        return a
     }
 
     var body: some View {
@@ -102,7 +119,7 @@ struct AppShell: View {
             TabView(selection: $tab) {
                 HomeScreen().tag(AppTab.home).toolbar(.hidden, for: .tabBar)
                     .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { g in
-                        if g.startLocation.x < 24, g.translation.width > 60 {
+                        if g.startLocation.x < 24, g.translation.width > 60, g.translation.width > abs(g.translation.height) {
                             showProfile = true
                             Observability.capture(.menuOpened, [AnalyticsProp.source: AnalyticsValue.MenuSource.swipe.rawValue])
                         }
@@ -118,6 +135,8 @@ struct AppShell: View {
                 .padding(.bottom, Space.s3)
             }
             .scaleEffect(showProfile && !reduceMotion ? 0.94 : 1)
+            .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: showProfile)
+            .accessibilityHidden(showProfile)
 
             GlassMenu(isOpen: $showProfile)
         }
@@ -180,6 +199,22 @@ struct AppShell: View {
                 // Plus instead of doing nothing while the trip sheet is up, and
                 // so closing/purchasing returns to the same trip, now unlocked.
                 .sheet(isPresented: showPlusInTrips) { plusSheetContent() }
+        }
+        // Community: its actions (open a farm, sign in, show the map) need a
+        // presenter that is free, so each one closes the sheet and runs in
+        // `onDismiss`. `showAuthAtRoot`/`showPlusAtRoot` are not blocked by
+        // `showCommunity`: the action only runs after the sheet is gone.
+        .sheet(isPresented: $showCommunity, onDismiss: {
+            let run = afterCommunity
+            afterCommunity = nil
+            run?()
+        }) {
+            CommunityScreen()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(Radius.sheet)
+                .environment(\.requestAuth, { afterCommunity = { showAuth = true }; showCommunity = false })
+                .environment(\.shell, communityActions)
         }
         .sheet(item: $productSlug) { r in
             ProductSheet(slug: r.slug)
@@ -296,6 +331,7 @@ struct AppShell: View {
     /// always one tap from "what is it".
     private func openFarm(_ pin: FarmPin, source: AnalyticsValue.Source) {
         farmDetent = .fraction(0.55)   // always open at half
+        showProfile = false
         if tab != .map { tab = .map }
         flyTarget = pin
         selectedPin = pin
