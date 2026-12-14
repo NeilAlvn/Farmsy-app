@@ -31,7 +31,13 @@ struct ProUpsellSheet: View {
     /// Free against Plus, row by row. Looking is free; Farmsy doing the work is
     /// Plus (owner, 2026-09-21). The table is the value story — it sits above
     /// the prices, Cropsy's v3 order (owner, 2026-10-15).
-    private let rows: [(String, Bool)] = [
+    private let rows: [(String, Bool)] = Access.toolsFree ? [
+        (String(localized: "Every farm on the map"), true),
+        (String(localized: "Open today, confirmed"), true),
+        (String(localized: "Routes and shopping list"), true),
+        (String(localized: "A heads-up when it's fresh in"), true),
+        (String(localized: "All recipes, preserving and storing"), false),
+    ] : [
         (String(localized: "Every farm on the map"), true),
         (String(localized: "Open today, confirmed"), false),
         (String(localized: "Who has your shopping list"), false),
@@ -155,11 +161,11 @@ struct ProUpsellSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Close"))
             }
-            Text("Fresh from the farm, without the search.")
+            Text(Access.toolsFree ? String(localized: "Cook with the season.") : String(localized: "Fresh from the farm, without the search."))
                 .font(.ui(28, .semibold)).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Space.s2)
-            Text("Know which farm is open today and what's in, then drive past them in one route.")
+            Text(Access.toolsFree ? String(localized: "Every recipe, preserving guide and storage tip for what the farms sell this month.") : String(localized: "Know which farm is open today and what's in, then drive past them in one route."))
                 .font(.ui(15)).foregroundStyle(Color.white.opacity(0.82))
                 .fixedSize(horizontal: false, vertical: true)
         }

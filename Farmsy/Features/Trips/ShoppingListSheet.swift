@@ -129,7 +129,7 @@ struct ShoppingListSheet: View {
     /// way into Plus.
     @ViewBuilder
     private func result(_ plan: ShoppingPlanner.Plan) -> some View {
-        if session.hasFullAccess || plan.isEmpty {
+        if session.hasTools || plan.isEmpty {
             resultCard(plan)
         } else {
             LockedSample(
@@ -185,7 +185,7 @@ struct ShoppingListSheet: View {
         // found to the trip is the paid half, so for a free visitor the button
         // says what it does — see which farms — and opens Plus.
         let ready = plan?.isEmpty == false
-        let locked = ready && !session.hasFullAccess
+        let locked = ready && !session.hasTools
         return VStack(spacing: 10) {
             Button {
                 if locked { openPlusFromSample(); return }

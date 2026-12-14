@@ -253,8 +253,8 @@ struct ProfileScreen: View {
                             value: notificationRowValue, chevron: false) { handleNotificationTap() }
                             .accessibilityRemoveTraits(notificationState == .on ? .isButton : [])
                         Row(icon: "bell", title: String(localized: "Product alerts"),
-                            subtitle: session.hasFullAccess ? nil : String(localized: "Farmsy Plus")) {
-                            if session.hasFullAccess, let url = URL(string: "https://www.farmsy.app/alerts") {
+                            subtitle: session.hasTools ? nil : String(localized: "Farmsy Plus")) {
+                            if session.hasTools, let url = URL(string: "https://www.farmsy.app/alerts") {
                                 UIApplication.shared.open(url)
                             } else {
                                 // Same as the sign-in button above: Plus
@@ -696,7 +696,7 @@ struct MembershipSection: View {
                     // Farm details are free now (P0-2). The Plus sell is the
                     // planning/alerts story, not "unlock the address" — same
                     // line the paywall uses (ProUpsellSheet.swift).
-                    Text("Farmsy finds it, plans it, and tells you when it's fresh.")
+                    Text(Access.toolsFree ? String(localized: "Unlock every recipe, preserving guide and storage tip.") : String(localized: "Farmsy finds it, plans it, and tells you when it's fresh."))
                         .font(.ui(14))
                         .foregroundStyle(Color.inkMuted)
                 }

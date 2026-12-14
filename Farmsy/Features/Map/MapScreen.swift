@@ -21,7 +21,7 @@ struct MapScreen: View {
     /// Task 4: the same lock the Trips sheet applies — a free user's multi-stop
     /// trip never asks the server for the ordered road, even when the stop is
     /// added from the map rather than from the sheet.
-    private var isRouteLocked: Bool { TripStore.isRouteLocked(hasFullAccess: session.hasFullAccess, stopCount: trip.stopIds.count) }
+    private var isRouteLocked: Bool { TripStore.isRouteLocked(hasFullAccess: session.hasTools, stopCount: trip.stopIds.count) }
     /// True while an AI-search parse is in flight (spinner in the bar).
     @State private var aiSearching = false
 
@@ -189,7 +189,7 @@ struct MapScreen: View {
         // while the Trips sheet is open. On add, fit the camera to the trip so the
         // whole trace is visible; a single stop just centres on that farm.
         .onChange(of: trip.stopIds) { old, new in
-            let locked = TripStore.isRouteLocked(hasFullAccess: session.hasFullAccess, stopCount: new.count)
+            let locked = TripStore.isRouteLocked(hasFullAccess: session.hasTools, stopCount: new.count)
             Task { await trip.refreshRoute(pins: pinLookup, locked: locked) }
             if new.count > old.count { fitToTrip() }
         }
@@ -267,10 +267,10 @@ struct MapScreen: View {
                 let n = confirmedToday.count
                 if n > 0 {
                     Chip(label: String(localized: "Confirmed open today · \(n)"),
-                         icon: session.hasFullAccess ? nil : "lock.fill",
+                         icon: session.hasTools ? nil : "lock.fill",
                          selected: farms.filterConfirmedToday,
                          dot: farms.filterConfirmedToday ? nil : Color.vividPositive) {
-                        if session.hasFullAccess {
+                        if session.hasTools {
                             farms.confirmedTodayIds = confirmedToday
                             farms.filterConfirmedToday.toggle()
                         } else {
@@ -479,7 +479,7 @@ struct MapScreen: View {
             UserAnnotation()
             ForEach(visiblePins) { pin in
                 Annotation(pin.osmId, coordinate: pin.coordinate, anchor: drawsDots ? .center : .bottom) {
-                    let confirmed = session.hasFullAccess && confirmedToday.contains(pin.osmId)
+                    let confirmed = session.hasTools && confirmedToday.contains(pin.osmId)
                     Group {
                         if drawsDots {
                             FarmDotView(category: pin.primaryCategory, isConfirmed: confirmed)

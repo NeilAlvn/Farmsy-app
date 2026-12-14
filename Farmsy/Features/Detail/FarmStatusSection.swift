@@ -54,7 +54,7 @@ struct FarmStatusSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if summary.total > 0 { headline }
-            if !session.hasFullAccess { plusRow }
+            if !session.hasTools { plusRow }
             HStack(spacing: 8) {
                 Text("Was it open?")
                     .font(.ui(11, .semibold))
@@ -82,7 +82,7 @@ struct FarmStatusSection: View {
     /// "50% found it open" is a lie with a decimal point in it.
     @ViewBuilder
     private var headline: some View {
-        if session.hasFullAccess, let f = freshness {
+        if session.hasTools, let f = freshness {
             freshLine(f)
         } else {
             let days = summary.daysAgo ?? 0

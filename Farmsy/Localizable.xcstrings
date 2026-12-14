@@ -17748,6 +17748,28 @@
         }
       }
     },
+    "All recipes, preserving and storing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Rezepte, Einkochen und Aufbewahren"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les recettes, conserves et conservation"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle recepten, inmaken en bewaren"
+          }
+        }
+      }
+    },
     "Continue with free": {
       "localizations": {
         "de": {
@@ -18256,6 +18278,28 @@
         }
       }
     },
+    "Cook with the season.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koche mit der Saison."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuisinez avec la saison."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kook met het seizoen."
+          }
+        }
+      }
+    },
     "Sweet": {
       "localizations": {
         "nl": {
@@ -18306,6 +18350,50 @@
         }
       }
     },
+    "Every recipe, preserving guide and storage tip for what the farms sell this month.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Rezept, jeder Einkoch-Ratgeber und Aufbewahrungstipp für das, was die Höfe diesen Monat verkaufen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque recette, guide de conserves et astuce de conservation pour ce que les fermes vendent ce mois-ci."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elk recept, elke inmaakgids en bewaartip voor wat de boeren deze maand verkopen."
+          }
+        }
+      }
+    },
+    "Recipes with Plus": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezepte mit Plus"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recettes avec Plus"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recepten met Plus"
+          }
+        }
+      }
+    },
     "recipes.segment.inSeason": {
       "localizations": {
         "en": {
@@ -18318,6 +18406,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nu in seizoen"
+          }
+        }
+      }
+    },
+    "Routes and shopping list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routen und Einkaufsliste"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Itinéraires et liste de courses"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routes en boodschappenlijst"
+          }
+        }
+      }
+    },
+    "Seasonal dishes, preserving and storing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisongerichte, Einkochen und Aufbewahren."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plats de saison, conserves et conservation."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seizoensgerechten, inmaken en bewaren."
+          }
+        }
+      }
+    },
+    "Unlock every recipe, preserving guide and storage tip.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte jedes Rezept, jeden Einkoch-Ratgeber und Aufbewahrungstipp frei."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débloquez chaque recette, guide de conserves et astuce de conservation."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontgrendel alle recepten, inmaakgidsen en bewaartips."
           }
         }
       }

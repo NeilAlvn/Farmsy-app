@@ -46,7 +46,7 @@ struct HomeScreen: View {
                 band
                 VStack(alignment: .leading, spacing: 0) {
                     greetingCard.padding(.top, -Space.s2)
-                    if !session.hasFullAccess { plusRow }
+                    if !session.hasFullAccess { if Access.toolsFree { recipeTeaser } else { plusRow } }
                     availableSection
                     routeCard
                     thisWeekSection
@@ -62,7 +62,7 @@ struct HomeScreen: View {
         .task { await catalogue.loadIfNeeded() }
         .task { await seasons.loadIfNeeded() }
         .task { await farms.loadFlagsIfNeeded() }
-        .task(id: session.hasFullAccess) { if session.hasFullAccess { await recent.refresh() } }
+        .task(id: session.hasTools) { if session.hasTools { await recent.refresh() } }
         .task(id: nearbyKey) { await computeNearby() }
         .onAppear { if location == nil { locationManager.request() } }
     }
@@ -160,6 +160,28 @@ struct HomeScreen: View {
         .padding(.top, Space.s3)
     }
 
+    private var recipeTeaser: some View {
+        let month = Calendar.current.component(.month, from: Date())
+        let lang = Locale.current.language.languageCode?.identifier ?? "nl"
+        return Button { Haptics.tap(); shell.showTab(.recipes) } label: {
+            HStack(spacing: Space.s3) {
+                Image(systemName: "fork.knife")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.farmGreen)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Recipes with Plus").role(.subheading)
+                    Text(RecipesStore.shared.freeOfMonth(month)?.title(lang: lang)
+                         ?? String(localized: "Seasonal dishes, preserving and storing.")).role(.caption, .inkMuted)
+                }
+                Spacer()
+                Badge(text: "PLUS", fill: .vivid, ink: .ink)
+            }
+        }
+        .buttonStyle(.plain)
+        .card()
+        .padding(.top, Space.s3)
+    }
+
     // MARK: - Available near you
 
     private var nearbyKey: String {
@@ -204,7 +226,7 @@ struct HomeScreen: View {
     /// Plus: the newest "open" report within the radius that names this
     /// product, as "confirmed 18 min ago". Free tiles say nothing about timing.
     private func confirmedLine(_ itemId: String) -> String? {
-        guard session.hasFullAccess, let location else { return nil }
+        guard session.hasTools, let location else { return nil }
         let hit = recent.near(location, radiusKm: radiusKm, pins: farms.pinsById)
             .filter { $0.report.status == .open && $0.report.products.contains(itemId) }
             .max { $0.report.createdAt < $1.report.createdAt }
@@ -269,7 +291,7 @@ struct HomeScreen: View {
                     Text("Pick your stops, Farmsy orders them and draws the road.").role(.caption, .inkMuted)
                 }
                 Spacer()
-                if !session.hasFullAccess { Badge(text: "PLUS", fill: .vivid, ink: .ink) }
+                if !session.hasTools { Badge(text: "PLUS", fill: .vivid, ink: .ink) }
             }
         }
         .buttonStyle(.plain)
@@ -399,7 +421,7 @@ struct HomeScreen: View {
     @ViewBuilder
     private var forYouSection: some View {
         SectionHeader(title: String(localized: "For you"))
-        if session.hasFullAccess {
+        if session.hasTools {
             Row(icon: "bell", title: String(localized: "Product alerts"),
                 subtitle: String(localized: "Follow a product and hear when it turns up nearby")) {
                 if let url = URL(string: "https://www.farmsy.app/alerts") { UIApplication.shared.open(url) }
