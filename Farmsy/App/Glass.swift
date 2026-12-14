@@ -34,13 +34,17 @@ struct StretchySegmentedControl<T: Hashable>: View {
     let title: (T) -> String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var lead: CGFloat = 0    // highlight's leading edge, in segments
-    @State private var trail: CGFloat = 1   // trailing edge, in segments
+    @State private var lead: CGFloat    // highlight's leading edge, in segments
+    @State private var trail: CGFloat   // trailing edge, in segments
+    @State private var settle: Task<Void, Never>?
 
     init(_ options: [T], selection: Binding<T>, title: @escaping (T) -> String) {
         self.options = options
         self._selection = selection
         self.title = title
+        let i = CGFloat(options.firstIndex(of: selection.wrappedValue) ?? 0)
+        self._lead = State(initialValue: i)
+        self._trail = State(initialValue: i + 1)
     }
 
     private var index: Int { options.firstIndex(of: selection) ?? 0 }
@@ -72,25 +76,37 @@ struct StretchySegmentedControl<T: Hashable>: View {
         }
         .frame(height: 44)
         .glassSurface(Capsule())
-        .onAppear { lead = CGFloat(index); trail = CGFloat(index + 1) }
+        .onChange(of: selection) { old, new in move(from: options.firstIndex(of: old) ?? 0, to: options.firstIndex(of: new) ?? 0) }
+        .onChange(of: options) { settle?.cancel(); lead = CGFloat(index); trail = CGFloat(index + 1) }
     }
 
     private func select(_ o: T) {
         guard o != selection else { return }
         Haptics.tap()
-        let to = CGFloat(options.firstIndex(of: o) ?? 0)
         selection = o
+    }
+
+    /// Runs for taps and for outside selection changes alike.
+    private func move(from: Int, to: Int) {
+        settle?.cancel()
+        let (to, from) = (CGFloat(to), CGFloat(from))
         if reduceMotion {
             withAnimation(.easeInOut(duration: 0.2)) { lead = to; trail = to + 1 }
             return
         }
-        let movingRight = to > lead
-        // The edge on the side we move toward leads; the far edge follows and overshoots slightly.
+        let movingRight = to > from
+        // The edge on the side we move toward leads on a fast spring.
         withAnimation(.spring(response: 0.22, dampingFraction: 0.9)) {
             if movingRight { trail = to + 1 } else { lead = to }
         }
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.68).delay(0.08)) {
-            if movingRight { lead = to } else { trail = to + 1 }
+        // The far edge follows in a later update, so it gets its own transaction
+        // (one update would animate the whole highlight on a single spring).
+        settle = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.68)) {
+                if movingRight { lead = to } else { trail = to + 1 }
+            }
         }
     }
 }

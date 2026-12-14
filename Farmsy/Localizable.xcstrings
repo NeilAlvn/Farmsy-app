@@ -6759,7 +6759,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "In het seizoen"
+            "value": "Nu in seizoen"
           }
         }
       }
@@ -18140,6 +18140,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Je proefperiode eindigt over 2 dagen"
+          }
+        }
+      }
+    },
+    "Dishes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerechten"
+          }
+        }
+      }
+    },
+    "Storing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaren"
+          }
+        }
+      }
+    },
+    "Recipes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recepten"
+          }
+        }
+      }
+    },
+    "Vegetarian": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vegetarisch"
+          }
+        }
+      }
+    },
+    "Under 30 min": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onder 30 min"
+          }
+        }
+      }
+    },
+    "Soup": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soep"
+          }
+        }
+      }
+    },
+    "Main": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoofdgerecht"
+          }
+        }
+      }
+    },
+    "Salad & side": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salade & bijgerecht"
+          }
+        }
+      }
+    },
+    "Breakfast & lunch": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontbijt & lunch"
+          }
+        }
+      }
+    },
+    "Sweet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoet"
+          }
+        }
+      }
+    },
+    "Leftovers": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restjes"
+          }
+        }
+      }
+    },
+    "No recipes here yet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier nog geen recepten"
+          }
+        }
+      }
+    },
+    "Try another filter.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probeer een ander filter."
           }
         }
       }

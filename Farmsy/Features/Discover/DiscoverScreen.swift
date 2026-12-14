@@ -238,7 +238,7 @@ struct DiscoverScreen: View {
     private var communitySection: some View {
         if !recent.isEmpty {
             SectionHeader(title: String(localized: "From the community"),
-                          action: (String(localized: "See all"), { shell.showTab(.community) }))
+                          action: (String(localized: "See all"), { shell.openProfile() }))
             VStack(spacing: Space.s2) {
                 ForEach(recent.prefix(2)) { ping in
                     PingCard(ping: ping,

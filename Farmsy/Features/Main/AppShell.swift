@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Five tabs, one floating pill: Home · Shopping · Map · Discover · Community.
+/// Five tabs, one floating pill: Home · Shopping · Map · Discover · Recipes.
 /// Profile opens from the Home header. Sheets that any tab can raise — the farm
 /// card, sign-in, the trip planner, the membership sheet — live here once, and
 /// screens reach them through `ShellActions` in the environment.
 enum AppTab: String, CaseIterable, Identifiable {
-    case home, shopping, map, discover, community
+    case home, shopping, map, discover, recipes
     var id: String { rawValue }
 
     var title: String {
@@ -14,12 +14,12 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .shopping: String(localized: "Shopping")
         case .map: String(localized: "Map")
         case .discover: String(localized: "Discover")
-        case .community: String(localized: "Community")
+        case .recipes: String(localized: "Recipes")
         }
     }
 
     /// Farmsy's own glyphs (Assets.xcassets/Tabs): a farmhouse, a basket, a
-    /// folded map, a seedling, two people. Outline at rest, solid when selected.
+    /// folded map, a seedling, a bowl. Outline at rest, solid when selected.
     var icon: String { "tab-" + rawValue }
     var filledIcon: String { icon + "-fill" }
 }
@@ -99,7 +99,7 @@ struct AppShell: View {
                 ShoppingScreen().tag(AppTab.shopping).toolbar(.hidden, for: .tabBar)
                 MapScreen(onOpenFarm: { openFarm($0, source: .mapPin) }, focusPin: flyTarget).tag(AppTab.map).toolbar(.hidden, for: .tabBar)
                 DiscoverScreen().tag(AppTab.discover).toolbar(.hidden, for: .tabBar)
-                CommunityScreen().tag(AppTab.community).toolbar(.hidden, for: .tabBar)
+                RecipesScreen().tag(AppTab.recipes).toolbar(.hidden, for: .tabBar)
             }
             .toolbar(.hidden, for: .tabBar)
 
