@@ -65,9 +65,13 @@ object SegmentMath {
 object RecipesStore {
     private val _all = MutableStateFlow<List<Recipe>?>(null)   // null = not loaded yet
     val all: StateFlow<List<Recipe>?> = _all
+    private val _failed = MutableStateFlow(false)
+    /** True after a load attempt failed (not cancelled); reset at the start of each attempt. */
+    val failed: StateFlow<Boolean> = _failed
 
     suspend fun loadIfNeeded() {
         if (_all.value != null) return
+        _failed.value = false
         try {
             _all.value = supabase.from("recipes")
                 .select(Columns.list("id", "slug", "kind", "course", "vegetarian", "months", "is_free", "title", "minutes", "image_path")) {
@@ -78,6 +82,7 @@ object RecipesStore {
             throw e
         } catch (e: Exception) {
             // Leave _all null so the next call retries.
+            _failed.value = true
         }
     }
 }

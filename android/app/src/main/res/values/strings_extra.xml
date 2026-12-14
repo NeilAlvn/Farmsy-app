@@ -325,4 +325,19 @@
     <string name="follow_farm_text">%1$s goes on your Home screen with the farms you follow.</string>
     <string name="follow_farm_yes">Follow</string>
     <string name="follow_farm_no">Not now</string>
+    <string name="recipes">Recipes</string>
+    <string name="recipes_segment_in_season">In season</string>
+    <string name="recipes_dishes">Dishes</string>
+    <string name="recipes_storing">Storing</string>
+    <string name="recipes_vegetarian">Vegetarian</string>
+    <string name="recipes_under_30">Under 30 min</string>
+    <string name="recipes_course_soup">Soup</string>
+    <string name="recipes_course_main">Main</string>
+    <string name="recipes_course_salad_side">Salad &amp; side</string>
+    <string name="recipes_course_breakfast_lunch">Breakfast &amp; lunch</string>
+    <string name="recipes_course_sweet">Sweet</string>
+    <string name="recipes_course_leftovers">Leftovers</string>
+    <string name="recipes_empty_title">No recipes here yet</string>
+    <string name="recipes_empty_text">Try another filter.</string>
+    <string name="recipes_load_failed">Couldn\'t load recipes.</string>
 </resources>

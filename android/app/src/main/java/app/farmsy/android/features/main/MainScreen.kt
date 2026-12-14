@@ -1,6 +1,18 @@
 package app.farmsy.android.features.main
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import app.farmsy.android.core.SegmentMath
+import app.farmsy.android.ui.theme.glassSurface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import app.farmsy.android.features.community.CommunityScreen
+import app.farmsy.android.features.recipes.RecipesScreen
 import app.farmsy.android.features.discover.DiscoverScreen
 import app.farmsy.android.features.discover.ProductBottomSheet
 import app.farmsy.android.features.home.HomeScreen
@@ -108,7 +120,7 @@ import app.farmsy.android.features.trips.TripsScreen
 import app.farmsy.android.ui.theme.FarmsyColors
 import kotlinx.coroutines.launch
 
-/// Five tabs, one floating pill: Home · Shopping · Map · Discover · Community
+/// Five tabs, one floating pill: Home · Shopping · Map · Discover · Recipes
 /// (iOS AppShell). Profile opens from the Home header. Sheets that any tab can
 /// raise — the farm card, sign-in, the trip planner, the membership sheet — live
 /// here once, and screens reach them through `LocalShell`.
@@ -120,13 +132,13 @@ import kotlinx.coroutines.launch
 private enum class SheetRoute { FARM, TRIPS }
 
 /// Farmsy's own glyphs (res/drawable/ic_tab_*): a farmhouse, a basket, a
-/// folded map, a seedling, two people. Outline at rest, solid when selected.
+/// folded map, a seedling, a pot. Outline at rest, solid when selected.
 enum class AppTab(@StringRes val titleRes: Int, @DrawableRes val iconRes: Int, @DrawableRes val fillRes: Int) {
     HOME(R.string.home, R.drawable.ic_tab_home, R.drawable.ic_tab_home_fill),
     SHOPPING(R.string.shopping, R.drawable.ic_tab_shopping, R.drawable.ic_tab_shopping_fill),
     MAP(R.string.map, R.drawable.ic_tab_map, R.drawable.ic_tab_map_fill),
     DISCOVER(R.string.discover, R.drawable.ic_tab_discover, R.drawable.ic_tab_discover_fill),
-    COMMUNITY(R.string.community, R.drawable.ic_tab_community, R.drawable.ic_tab_community_fill),
+    RECIPES(R.string.recipes, R.drawable.ic_tab_recipes, R.drawable.ic_tab_recipes_fill),
 }
 
 /// What a screen can ask the shell to do.
@@ -150,31 +162,74 @@ val LocalShell = staticCompositionLocalOf { ShellActions() }
 @Composable
 fun FloatingTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
     val tap = rememberTapHaptic()
-    Row(
+    val currentSelected by rememberUpdatedState(selected)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    // The tab under the finger while it is down; the lens follows it, then the
+    // release selects it.
+    var hover by remember { mutableStateOf<AppTab?>(null) }
+    val lensIndex by animateFloatAsState(
+        (hover ?: selected).ordinal.toFloat(), spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "lens",
+    )
+    val lensScale by animateFloatAsState(if (hover != null) 1.08f else 1f, label = "lensScale")
+    val tabWidth = 56.dp
+    Box(
         modifier
             .capsuleShadow(FarmsyColors.ink.copy(alpha = 0.10f), blurRadius = 12.dp, offsetY = 8.dp)
             .height(TabBarInset.height)
-            .background(FarmsyColors.surface, CircleShape)
-            .border(1.dp, FarmsyColors.hairline, CircleShape)
+            .glassSurface(CircleShape)
             .padding(horizontal = Space.s3),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        AppTab.entries.forEach { tab ->
-            val on = tab == selected
-            val label = stringResource(tab.titleRes)
-            Box(
-                Modifier.size(56.dp, 44.dp)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                        if (!on) tap()
-                        onSelect(tab)
+        Box(
+            Modifier.offset(x = tabWidth * lensIndex).size(tabWidth, 44.dp)
+                .graphicsLayer { scaleX = lensScale; scaleY = lensScale }
+                .background(FarmsyColors.creamFill.copy(alpha = 0.9f), CircleShape),
+        )
+        Row(
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val count = AppTab.entries.size
+                    fun at(x: Float) = AppTab.entries[SegmentMath.index(x, tabWidth.toPx() * count, count)]
+                    try {
+                        hover = at(down.position.x)
+                        var released = false
+                        while (true) {
+                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (c.isConsumed) break
+                            if (!c.pressed) { released = true; break }
+                            val t = at(c.position.x)
+                            if (t != hover) { tap(); hover = t }
+                            c.consume()
+                        }
+                        // A cancelled gesture selects nothing.
+                        if (released) hover?.let { if (it != currentSelected) tap(); currentOnSelect(it) }
+                    } finally {
+                        hover = null
                     }
-                    .semantics { contentDescription = label; this.selected = on },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(if (on) tab.fillRes else tab.iconRes), null,
-                    tint = if (on) FarmsyColors.ink else FarmsyColors.inkMuted, modifier = Modifier.size(26.dp),
-                )
+                }
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppTab.entries.forEach { tab ->
+                val on = tab == selected
+                val pressed = tab == hover
+                val label = stringResource(tab.titleRes)
+                val scale by animateFloatAsState(if (pressed) 1.2f else 1f, label = "tabIcon")
+                Box(
+                    Modifier.size(tabWidth, 44.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = label; role = Role.Tab; this.selected = on
+                            onClick { currentOnSelect(tab); true }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(if (on || pressed) tab.fillRes else tab.iconRes), null,
+                        tint = if (on || pressed) FarmsyColors.ink else FarmsyColors.inkMuted,
+                        modifier = Modifier.size(26.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                    )
+                }
             }
         }
     }
@@ -414,7 +469,7 @@ fun MainScreen() {
                     AppTab.SHOPPING -> ShoppingScreen()
                     AppTab.MAP -> MapScreen(onOpenFarm = { openFarm(it, AnalyticsValue.Source.MAP_PIN) }, focusPin = focusPin, bottomInset = TabBarInset.content)
                     AppTab.DISCOVER -> DiscoverScreen()
-                    AppTab.COMMUNITY -> CommunityScreen()
+                    AppTab.RECIPES -> RecipesScreen()
                 }
             }
 

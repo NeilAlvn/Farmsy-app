@@ -323,4 +323,19 @@
     <string name="follow_farm_text">%1$s komt op je startscherm bij de boerderijen die je volgt.</string>
     <string name="follow_farm_yes">Volgen</string>
     <string name="follow_farm_no">Niet nu</string>
+    <string name="recipes">Recepten</string>
+    <string name="recipes_segment_in_season">Nu in seizoen</string>
+    <string name="recipes_dishes">Gerechten</string>
+    <string name="recipes_storing">Bewaren</string>
+    <string name="recipes_vegetarian">Vegetarisch</string>
+    <string name="recipes_under_30">Onder 30 min</string>
+    <string name="recipes_course_soup">Soep</string>
+    <string name="recipes_course_main">Hoofdgerecht</string>
+    <string name="recipes_course_salad_side">Salade &amp; bijgerecht</string>
+    <string name="recipes_course_breakfast_lunch">Ontbijt &amp; lunch</string>
+    <string name="recipes_course_sweet">Zoet</string>
+    <string name="recipes_course_leftovers">Restjes</string>
+    <string name="recipes_empty_title">Hier nog geen recepten</string>
+    <string name="recipes_empty_text">Probeer een ander filter.</string>
+    <string name="recipes_load_failed">Recepten laden lukt niet.</string>
 </resources>
