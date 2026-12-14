@@ -5,6 +5,10 @@ import UserNotifications
 /// Profile — opened from the Home header. Identity, membership, what Farmsy
 /// knows about you (radius, alerts), preferences, legal, and the way out.
 struct ProfileScreen: View {
+    /// Inside the glass menu: greeting header, no opaque background.
+    var inDrawer = false
+    var onClose: () -> Void = {}
+    @State private var showCommunity = false
     @AppStorage("searchRadiusKm") private var radiusKm = 15.0
     @State private var showSurvey = false
     @Environment(SessionStore.self) private var session
@@ -160,7 +164,7 @@ struct ProfileScreen: View {
                 // No `dismiss()` first: the root presenter is still animating
                 // Profile out when the flag flips, and SwiftUI drops the
                 // request. Auth presents ON TOP of Profile instead
-                // (`showAuthInProfile` in AppShell), the way Plus does below.
+                // (root presenter in AppShell), over the open menu.
                 Button(String(localized: "Sign in")) { Haptics.tap(); requestAuth() }
                     .buttonStyle(PillButtonStyle(.primary, size: .medium))
             }
@@ -213,12 +217,33 @@ struct ProfileScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var greeting: String {
+        let first = session.displayName.split(separator: " ").first.map(String.init)
+        let hour = Calendar.current.component(.hour, from: .now)
+        let hello = hour < 12 ? String(localized: "Good morning")
+            : hour < 18 ? String(localized: "Good afternoon") : String(localized: "Good evening")
+        guard session.isAuthenticated, let first else { return String(localized: "Welcome to Farmsy") }
+        return "\(hello), \(first)"
+    }
+
+    private func close() { inDrawer ? onClose() : dismiss() }
+
     var body: some View {
         VStack(spacing: 0) {
-            ScreenHeader(String(localized: "Profile"), compact: true) {
-                IconButton("xmark", label: String(localized: "Close"), small: true) { dismiss() }
+            if inDrawer {
+                HStack {
+                    Text(greeting).role(.heading)
+                    Spacer()
+                    IconButton("xmark", label: String(localized: "Close"), small: true) { onClose() }
+                }
+                .padding(.horizontal, Space.s4)
+                .padding(.top, Space.s12)
+            } else {
+                ScreenHeader(String(localized: "Profile"), compact: true) {
+                    IconButton("xmark", label: String(localized: "Close"), small: true) { dismiss() }
+                }
+                .padding(.top, Space.s2)
             }
-            .padding(.top, Space.s2)
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: Space.s8) {
@@ -263,6 +288,7 @@ struct ProfileScreen: View {
                     }
 
                     RowGroup(title: String(localized: "Community")) {
+                        Row(icon: "person.2", title: String(localized: "Community")) { showCommunity = true }
                         Row(icon: "text.bubble", title: String(localized: "Give feedback")) { showSurvey = true }
                         if session.isAuthenticated {
                             Row(icon: "gift", title: String(localized: "Refer friends")) {
@@ -307,7 +333,7 @@ struct ProfileScreen: View {
                 .padding(.bottom, Space.s8)
             }
         }
-        .background(Color.cream.ignoresSafeArea())
+        .background { if !inDrawer { Color.cream.ignoresSafeArea() } }
         .task { await session.refreshProfile() }
         .task { await refreshNotificationState() }
         .onChange(of: scenePhase) { _, phase in
@@ -330,6 +356,12 @@ struct ProfileScreen: View {
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(Radius.sheet)
         }
+        .sheet(isPresented: $showCommunity) {
+            CommunityScreen()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(Radius.sheet)
+        }
         .sheet(isPresented: $showSurvey) {
             SurveyView(mode: .feedback)
                 .presentationDetents([.fraction(0.92)])
@@ -345,7 +377,7 @@ struct ProfileScreen: View {
             Button("Sign out", role: .destructive) {
                 Task {
                     await session.signOut()
-                    dismiss()
+                    close()
                 }
             }
         }
@@ -391,7 +423,7 @@ struct ProfileScreen: View {
         .fullScreenCover(item: $deletedState) { state in
             AccountDeletedView(remindStore: state.remindStore, source: state.source) {
                 deletedState = nil
-                dismiss()
+                close()
             }
         }
     }

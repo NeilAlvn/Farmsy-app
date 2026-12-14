@@ -54,6 +54,7 @@ struct ProductRoute: Identifiable { let slug: String; var id: String { slug } }
 struct AppShell: View {
     @Environment(SessionStore.self) private var session
     @Environment(FarmsStore.self) private var farms
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var tab: AppTab = .home
     @State private var push = PushRegistrar.shared
@@ -82,13 +83,17 @@ struct AppShell: View {
             openFarm: { openFarm($0, source: .whatsNew) },
             showTab: { tab = $0 },
             openTrips: { requireAuth(.trips) { showTrips = true } },
-            openProfile: { showProfile = true },
+            openProfile: {
+                showProfile = true
+                Observability.capture(.menuOpened, [AnalyticsProp.source: AnalyticsValue.MenuSource.avatar.rawValue])
+            },
             openPlus: { trigger in plusTrigger = trigger; showPlus = true },
             openProduct: { productSlug = ProductRoute(slug: $0) })
     }
 
     var body: some View {
         ZStack(alignment: .bottom) {
+            ZStack(alignment: .bottom) {
             // A TabView with its own bar hidden: each tab keeps its scroll position,
             // camera and loaded state across switches, which a `switch` would drop.
             // iOS 26 draws its glass tab bar unless every tab's own content
@@ -96,6 +101,12 @@ struct AppShell: View {
             // behind our pill.
             TabView(selection: $tab) {
                 HomeScreen().tag(AppTab.home).toolbar(.hidden, for: .tabBar)
+                    .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { g in
+                        if g.startLocation.x < 24, g.translation.width > 60 {
+                            showProfile = true
+                            Observability.capture(.menuOpened, [AnalyticsProp.source: AnalyticsValue.MenuSource.swipe.rawValue])
+                        }
+                    })
                 ShoppingScreen().tag(AppTab.shopping).toolbar(.hidden, for: .tabBar)
                 MapScreen(onOpenFarm: { openFarm($0, source: .mapPin) }, focusPin: flyTarget).tag(AppTab.map).toolbar(.hidden, for: .tabBar)
                 DiscoverScreen().tag(AppTab.discover).toolbar(.hidden, for: .tabBar)
@@ -105,6 +116,10 @@ struct AppShell: View {
 
             FloatingTabBar(selected: $tab)
                 .padding(.bottom, Space.s3)
+            }
+            .scaleEffect(showProfile && !reduceMotion ? 0.94 : 1)
+
+            GlassMenu(isOpen: $showProfile)
         }
         .background(Color.cream.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
@@ -153,23 +168,6 @@ struct AppShell: View {
                     // sheet above the card is `showAuthInPlus`'s instead.
                     .sheet(isPresented: showAuthInFarmCard) { AuthView() }
             }
-        }
-        .sheet(isPresented: $showProfile) {
-            ProfileScreen()
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(Radius.sheet)
-                // Task 4 fix round 3: SwiftUI can only present one sheet per
-                // presenter at a time, so a sibling `.sheet(isPresented: $showPlus)`
-                // on the root view is silently ignored while this sheet is up.
-                // Nesting it here lets it present ON TOP of Profile instead.
-                // `showPlusInProfile` is one of three views onto the single
-                // `showPlus` (see below); its setter still writes `showPlus`.
-                .sheet(isPresented: showPlusInProfile) { plusSheetContent() }
-                // Final review #5: Profile's "Sign in" used to `dismiss()` and
-                // then ask for Auth, which the root presenter — still animating
-                // Profile out — silently dropped. Same nesting as the farm card.
-                .sheet(isPresented: showAuthInProfile) { AuthView() }
         }
         .sheet(isPresented: $showTrips) {
             TripsView(onOpenFarm: { openFarm($0, source: .trips) }, selectedOsmId: selectedPin?.osmId, detent: $tripDetent)
@@ -238,13 +236,10 @@ struct AppShell: View {
     /// false because of the stale flag, and `showPlusInTrips` lived inside a
     /// `TripsView` that was never built.
     private var showPlusAtRoot: Binding<Bool> {
-        Binding(get: { showPlus && !showTrips && !showProfile && selectedPin == nil }, set: { showPlus = $0 })
+        Binding(get: { showPlus && !showTrips && selectedPin == nil }, set: { showPlus = $0 })
     }
     private var showPlusInTrips: Binding<Bool> {
         Binding(get: { showPlus && showTrips }, set: { showPlus = $0 })
-    }
-    private var showPlusInProfile: Binding<Bool> {
-        Binding(get: { showPlus && showProfile }, set: { showPlus = $0 })
     }
     private var showPlusInFarmCard: Binding<Bool> {
         Binding(get: { showPlus && selectedPin != nil }, set: { showPlus = $0 })
@@ -261,15 +256,10 @@ struct AppShell: View {
     /// changes, it wants a `showAuthInTrips` exactly like `showPlusInTrips`, and
     /// the root binding here already excludes it.
     private var showAuthAtRoot: Binding<Bool> {
-        Binding(get: { showAuth && !showTrips && !showProfile && selectedPin == nil && !showPlus }, set: { showAuth = $0 })
+        Binding(get: { showAuth && !showTrips && selectedPin == nil && !showPlus }, set: { showAuth = $0 })
     }
-    /// `!showPlus`: when the Plus sheet is up over Profile or the farm card, the
-    /// plan tap's auth request belongs to `showAuthInPlus`, not to the presenter
-    /// underneath. `showPlus` is live state, unlike the stale sibling flags the
-    /// note above warns about.
-    private var showAuthInProfile: Binding<Bool> {
-        Binding(get: { showAuth && showProfile && !showPlus }, set: { showAuth = $0 })
-    }
+    /// `!showPlus`: when the Plus sheet is up over the farm card, the plan tap's
+    /// auth request belongs to `showAuthInPlus`, not to the presenter underneath.
     private var showAuthInFarmCard: Binding<Bool> {
         Binding(get: { showAuth && selectedPin != nil && !showPlus }, set: { showAuth = $0 })
     }
