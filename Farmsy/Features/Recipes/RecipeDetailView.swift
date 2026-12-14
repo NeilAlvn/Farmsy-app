@@ -19,6 +19,7 @@ struct RecipeDetailView: View {
     @State private var detail: RecipeDetail?
     @State private var failed = false
     @State private var showPlus = false
+    @State private var showAuth = false
     @State private var viewed = false
 
     private let lang = Locale.current.language.languageCode?.identifier ?? "nl"
@@ -48,6 +49,9 @@ struct RecipeDetailView: View {
                 .presentationDetents([.fraction(0.92)])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(Radius.sheet)
+                // The app's root presenter can't show sign-in above this sheet; present it here.
+                .environment(\.requestAuth, { showAuth = true })
+                .sheet(isPresented: $showAuth) { AuthView() }
                 .onAppear { Observability.capture(.paywallViewed, [AnalyticsProp.trigger: AnalyticsValue.Trigger.recipe.rawValue]) }
         }
     }
