@@ -3,12 +3,13 @@
 Branch feat/glass-recipes. Code reviewed per task and as a whole branch; these items were not verified at runtime.
 
 ## Release gate
-- The Recipes tab replaces Community. Before an app release from main: migration 091 applied, recipes published (`published_at` set), and a recipe detail screen built (an unlocked card only gives a haptic today).
+- The Recipes tab replaces Community. Before an app release from main: migration 091 applied, recipes published (`published_at` set).
 
-- Flip `Access.toolsFree` (iOS) and `Access.TOOLS_FREE` (Android) release value to true in the release that ships with the web free tier. Both are true in debug only today; routes, alerts and live availability are Plus-only in release until then.
+- In `Farmsy/Core/Access.swift` set the `#else` value to true; in `android/app/src/main/java/app/farmsy/android/core/Access.kt` replace `BuildConfig.DEBUG` with `true`. Flip iOS, Android and the web free tier in the same release. Until then routes, alerts and live availability are Plus-only in release.
 
 ## Device checks (need 091 applied and recipes published)
 - iOS: Plus sheet recipe copy, Shopping route button, Map confirmed chip on screen.
+- iOS + Android: recipe detail screen (locked and unlocked, recipe_viewed fires once).
 - iOS + Android: signed-out sign-in from a recipe's Plus sheet.
 - iOS + Android: Discover recipe of the month card, "More from the season" rail, counter card, MonthSheet "Cook this season", per-tile recipe counts.
 - Android: Shopping route button, Map chip and Plus sheet copy on screen.
