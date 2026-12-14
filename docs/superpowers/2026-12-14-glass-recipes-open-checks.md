@@ -5,7 +5,13 @@ Branch feat/glass-recipes. Code reviewed per task and as a whole branch; these i
 ## Release gate
 - The Recipes tab replaces Community. Before an app release from main: migration 091 applied, recipes published (`published_at` set), and a recipe detail screen built (an unlocked card only gives a haptic today).
 
-## Device checks
+- Flip `Access.toolsFree` (iOS) and `Access.TOOLS_FREE` (Android) release value to true in the release that ships with the web free tier. Both are true in debug only today; routes, alerts and live availability are Plus-only in release until then.
+
+## Device checks (need 091 applied and recipes published)
+- iOS: Plus sheet recipe copy, Shopping route button, Map confirmed chip on screen.
+- iOS + Android: signed-out sign-in from a recipe's Plus sheet.
+- iOS + Android: Discover recipe of the month card, "More from the season" rail, counter card, MonthSheet "Cook this season", per-tile recipe counts.
+- Android: Shopping route button, Map chip and Plus sheet copy on screen.
 - iOS: stretchy filter (near edge leads), recipe grid / empty / lock / failure states, "Nu in seizoen" width in its segment.
 - iOS: Reduce Motion, Reduce Transparency, mid-drag lens, VoiceOver (tab bar, modal drawer), programmatic tab animation.
 - iOS: Trips sheet at half height, tap avatar: Trips closes, menu opens, Community opens from the menu. Farm tap from Community. Discover "See all".

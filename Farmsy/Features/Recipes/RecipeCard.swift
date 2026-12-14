@@ -47,6 +47,7 @@ struct RecipeImage: View {
     }
 }
 
+#if DEBUG
 #Preview {
     HStack {
         RecipeCard(recipe: .sample, locked: false, width: 170)
@@ -55,7 +56,6 @@ struct RecipeImage: View {
     .padding().background(Color.cream)
 }
 
-#if DEBUG
 extension Recipe {
     /// Preview-only sample.
     static let sample = Recipe(id: UUID(), slug: "pompoensoep", kind: .dish, course: "soup", vegetarian: true,
