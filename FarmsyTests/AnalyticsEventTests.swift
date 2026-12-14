@@ -29,6 +29,14 @@ struct AnalyticsEventTests {
         #expect(AnalyticsValue.Trigger.restore.rawValue == "restore")
     }
 
+    @Test("glass menu and recipe events")
+    func glassMenuAndRecipeEvents() {
+        #expect(AnalyticsEvent.menuOpened.rawValue == "menu_opened")
+        #expect(AnalyticsValue.Trigger.recipe.rawValue == "recipe")
+        #expect(AnalyticsValue.Trigger.menu.rawValue == "menu")
+        #expect(AnalyticsValue.MenuSource.swipe.rawValue == "swipe")
+    }
+
     @Test("the link events and props carry the spec's names (F3/F4a)")
     func linkEvents() {
         #expect(AnalyticsEvent.appOpenedFromLink.rawValue == "app_opened_from_link")

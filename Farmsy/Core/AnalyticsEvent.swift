@@ -58,6 +58,8 @@ enum AnalyticsEvent: String, CaseIterable {
     /// Android only: the Play Install Referrer on the first start. Spelled here
     /// too so the two constants files stay in parity.
     case installReferrer = "install_referrer"
+    /// The glass menu opened. `source` says whether it came from the avatar or a swipe.
+    case menuOpened = "menu_opened"
 }
 
 /// Property keys.
@@ -123,6 +125,16 @@ enum AnalyticsValue {
         /// `auth_prompted` only: the trip planner and "Restore purchases".
         case trips = "trips"
         case restore = "restore"
+        /// The recipes tab.
+        case recipe = "recipe"
+        /// The glass menu.
+        case menu = "menu"
+    }
+
+    /// `source` on menu_opened: which gesture or control opened the glass menu.
+    enum MenuSource: String {
+        case avatar = "avatar"
+        case swipe = "swipe"
     }
 
     /// `source` on shopping_item_added: which surface put the item on the list.

@@ -56,6 +56,8 @@ enum class AnalyticsEvent(val key: String) {
     APP_OPENED_FROM_LINK("app_opened_from_link"),
     /// The Play Install Referrer on the first start: `campaign`, `medium`, `farm`.
     INSTALL_REFERRER("install_referrer"),
+    /** The glass menu opened. `source` says whether it came from the avatar or a swipe. */
+    MENU_OPENED("menu_opened"),
 }
 
 /// Property keys.
@@ -121,6 +123,16 @@ object AnalyticsValue {
         /// `auth_prompted` only: the trip planner and "Restore purchases".
         TRIPS("trips"),
         RESTORE("restore"),
+        /** The recipes tab. */
+        RECIPE("recipe"),
+        /** The glass menu. */
+        MENU("menu"),
+    }
+
+    /** `source` on menu_opened: which gesture or control opened the glass menu. */
+    enum class MenuSource(val key: String) {
+        AVATAR("avatar"),
+        SWIPE("swipe"),
     }
 
     /// `source` on shopping_item_added: which surface put the item on the list.
