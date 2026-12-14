@@ -31,7 +31,7 @@ Look:
 
 Code impact:
 - iOS `AppShell`: replace the `showProfile` sheet with an overlay (`GlassMenu`) in the root `ZStack`. Rows that opened sheets on top of Profile (Plus, Auth, Language, Accessibility, Survey, Badge) now present from the root, and the menu closes first, so the nested-sheet bindings `showPlusInProfile` / `showAuthInProfile` go away.
-- `ProfileScreen` content splits: identity + rows move to `GlassMenu`; account delete flow and `MembershipSection` stay as pushed/sheet screens opened from a row.
+- `ProfileScreen` is reused inside `GlassMenu` (an `inDrawer` mode: greeting header, no cream background, Community row) instead of being split up. Deferred until the menu is on a device: the bottom Recipe-of-the-week/Plus card and a Mijn trips row.
 - Android `MainScreen`: same overlay in the root `Box`; `ProfileScreen` sheet removed.
 - Analytics: `menu_opened` with `source` (avatar, swipe). Keep `tab_viewed`.
 
@@ -48,7 +48,7 @@ Behaviour (both platforms):
 Per platform:
 - iOS 26: the pill uses `.glassEffect(.regular.interactive(), in: Capsule())`; the lens is a second glass shape in the same `GlassEffectContainer` so the two merge (that merge is the "bend"). `matchedGeometryEffect` moves the lens between tabs.
 - iOS 17–25: pill on `.regularMaterial`; lens is a white capsule at 70% with a soft shadow; the pill does not bulge, the lens scales 1.0 → 1.08 under the finger.
-- Android: pill on a blurred backdrop with `Modifier.graphicsLayer { renderEffect = BlurEffect(...) }` on API 31+; API 26–30 gets cream at 92% (minSdk is 26). Lens = animated offset + scale, no bulge.
+- Android: Compose cannot blur what is behind a view (`RenderEffect` blurs the view's own content), so the pill is translucent cream (78% on API 31+, 92% below) with a light rim. Add the Haze library only if that reads flat on a device. Lens = animated offset + scale, no bulge.
 - Reduce Motion / Reduce Transparency: no lens animation, solid surface pill, as today.
 
 Community tab removal: `AppTab.community` and Android `AppTab.COMMUNITY` go; `CommunityScreen` opens from the menu row. Existing `tab_viewed` values stay valid for the other four.
