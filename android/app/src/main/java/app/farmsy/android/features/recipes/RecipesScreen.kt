@@ -82,7 +82,7 @@ fun RecipesScreen() {
 
     LaunchedEffect(Unit) { RecipesStore.loadIfNeeded() }
     val loaded = all
-    val shown = loaded?.let { filter.apply(it, month) }.orEmpty()
+    val shown = remember(loaded, filter, month) { loaded?.let { filter.apply(it, month) }.orEmpty() }
     val full = GridItemSpan(2)
 
     LazyVerticalGrid(

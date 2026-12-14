@@ -170,7 +170,12 @@ fun FloatingTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modif
     val lensIndex by animateFloatAsState(
         (hover ?: selected).ordinal.toFloat(), spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "lens",
     )
-    val lensScale by animateFloatAsState(if (hover != null) 1.08f else 1f, label = "lensScale")
+    // No growth under the system "Remove animations" setting.
+    val context = LocalContext.current
+    val reduceMotion = remember {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+    val lensScale by animateFloatAsState(if (hover != null && !reduceMotion) 1.08f else 1f, label = "lensScale")
     val tabWidth = 56.dp
     Box(
         modifier
@@ -215,7 +220,7 @@ fun FloatingTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modif
                 val on = tab == selected
                 val pressed = tab == hover
                 val label = stringResource(tab.titleRes)
-                val scale by animateFloatAsState(if (pressed) 1.2f else 1f, label = "tabIcon")
+                val scale by animateFloatAsState(if (pressed && !reduceMotion) 1.2f else 1f, label = "tabIcon")
                 Box(
                     Modifier.size(tabWidth, 44.dp)
                         .semantics(mergeDescendants = true) {
