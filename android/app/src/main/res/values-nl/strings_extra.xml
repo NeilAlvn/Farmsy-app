@@ -339,4 +339,11 @@
     <string name="recipes_empty_text">Probeer een ander filter.</string>
     <string name="recipes_load_failed">Recepten laden lukt niet.</string>
     <string name="welcome_to_farmsy">Welkom bij Farmsy</string>
+    <string name="recipes_with_plus">Recepten met Plus</string>
+    <string name="recipes_teaser_fallback">Seizoensgerechten, inmaken en bewaren.</string>
+    <string name="recipes_unlock_sub">Ontgrendel alle recepten, inmaakgidsen en bewaartips.</string>
+    <string name="pro3_title">Kook met het seizoen.</string>
+    <string name="pro3_sub">Elk recept, elke inmaakgids en bewaartip voor wat de boeren deze maand verkopen.</string>
+    <string name="pro3_row_routes_list">Routes en boodschappenlijst</string>
+    <string name="pro3_row_recipes">Alle recepten, inmaken en bewaren</string>
 </resources>

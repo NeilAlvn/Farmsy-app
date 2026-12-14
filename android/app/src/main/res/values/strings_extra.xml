@@ -341,4 +341,11 @@
     <string name="recipes_empty_text">Try another filter.</string>
     <string name="recipes_load_failed">Couldn\'t load recipes.</string>
     <string name="welcome_to_farmsy">Welcome to Farmsy</string>
+    <string name="recipes_with_plus">Recipes with Plus</string>
+    <string name="recipes_teaser_fallback">Seasonal dishes, preserving and storing.</string>
+    <string name="recipes_unlock_sub">Unlock every recipe, preserving guide and storage tip.</string>
+    <string name="pro3_title">Cook with the season.</string>
+    <string name="pro3_sub">Every recipe, preserving guide and storage tip for what the farms sell this month.</string>
+    <string name="pro3_row_routes_list">Routes and shopping list</string>
+    <string name="pro3_row_recipes">All recipes, preserving and storing</string>
 </resources>

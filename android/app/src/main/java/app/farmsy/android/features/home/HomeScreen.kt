@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.LocationOff
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocationOn
@@ -61,12 +62,15 @@ import app.farmsy.android.LocalLocationHelper
 import app.farmsy.android.LocalRequestAuth
 import app.farmsy.android.LocalSession
 import app.farmsy.android.R
+import app.farmsy.android.core.Access
 import app.farmsy.android.core.AnalyticsValue
 import app.farmsy.android.core.FarmFilters
 import app.farmsy.android.core.FarmPin
 import app.farmsy.android.core.FarmsStore
 import app.farmsy.android.core.ProductNearby
 import app.farmsy.android.core.RecentReports
+import app.farmsy.android.core.RecipePicks
+import app.farmsy.android.core.RecipesStore
 import app.farmsy.android.core.ReportStatus
 import app.farmsy.android.core.SearchRadius
 import app.farmsy.android.core.Seasons
@@ -104,6 +108,7 @@ import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
 import java.util.Calendar
+import java.util.Locale
 
 /// "Where am I" for a screen: asks for the permission when it is missing, takes
 /// a fix when it is granted. Mirrors iOS `locationManager.request()`.
@@ -158,12 +163,15 @@ fun HomeScreen() {
     // composition) — so buying Plus mid-session unlocks this screen instead of
     // leaving it locked until something else happens to recompose it.
     val plus = profile?.hasFullAccess == true
-    LaunchedEffect(plus) { if (plus) RecentReports.refresh() }
+    val tools = Access.hasTools(plus)
+    LaunchedEffect(tools) { if (tools) RecentReports.refresh() }
     val recentReports by RecentReports.reports.collectAsState()
-    val nearReports = remember(recentReports, plus, location, radiusKm, pins) {
-        if (!plus || location == null) emptyList()
+    val nearReports = remember(recentReports, tools, location, radiusKm, pins) {
+        if (!tools || location == null) emptyList()
         else RecentReports.near(location, radiusKm, pins.associateBy { it.osmId })
     }
+    val allRecipes by RecipesStore.all.collectAsState()
+    val freeRecipe = remember(allRecipes) { allRecipes?.let { RecipePicks.freeOfMonth(it, java.time.LocalDate.now().monthValue) } }
     val seasonItems by Seasons.items.collectAsState()
     val seasonMonth by Seasons.month.collectAsState()
     val seasonPicks = remember(seasonItems, seasonMonth) { Seasons.thisMonth(seasonItems, seasonMonth).take(6) }
@@ -255,15 +263,17 @@ fun HomeScreen() {
                 Row(
                     Modifier.padding(top = Space.s3).fillMaxWidth()
                         .background(FarmsyColors.surface, CardShape)
-                        .tapCard { shell.openPlus(AnalyticsValue.Trigger.HOME_ROW) }.padding(Space.s5),
+                        .tapCard { if (Access.TOOLS_FREE) shell.showTab(AppTab.RECIPES) else shell.openPlus(AnalyticsValue.Trigger.HOME_ROW) }.padding(Space.s5),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Space.s4),
                 ) {
-                    Icon(Icons.Filled.AutoAwesome, null, tint = FarmsyColors.farmGreen, modifier = Modifier.size(20.dp))
+                    // Free tools: this row sells recipes, the one thing left behind Plus.
+                    Icon(if (Access.TOOLS_FREE) Icons.Filled.Restaurant else Icons.Filled.AutoAwesome, null, tint = FarmsyColors.farmGreen, modifier = Modifier.size(20.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.plus_row_title), style = role(TextRole.SUBHEADING), color = FarmsyColors.ink)
+                        Text(stringResource(if (Access.TOOLS_FREE) R.string.recipes_with_plus else R.string.plus_row_title), style = role(TextRole.SUBHEADING), color = FarmsyColors.ink)
                         Text(
-                            stringResource(R.string.plus_row_text),
+                            if (Access.TOOLS_FREE) freeRecipe?.title(Locale.getDefault().language) ?: stringResource(R.string.recipes_teaser_fallback)
+                            else stringResource(R.string.plus_row_text),
                             style = role(TextRole.CAPTION), color = FarmsyColors.inkMuted,
                         )
                     }
@@ -338,7 +348,7 @@ fun HomeScreen() {
                         style = role(TextRole.CAPTION), color = FarmsyColors.inkMuted,
                     )
                 }
-                if (!plus) Badge("PLUS", fill = FarmsyColors.vivid, ink = FarmsyColors.ink)
+                if (!tools) Badge("PLUS", fill = FarmsyColors.vivid, ink = FarmsyColors.ink)
             }
 
             // MARK: This week — season news. Renders nothing until the calendar has
@@ -385,7 +395,7 @@ fun HomeScreen() {
 
             // MARK: For you
             SectionHeader(stringResource(R.string.for_you))
-            if (plus) {
+            if (tools) {
                 Box(Modifier.fillMaxWidth().background(FarmsyColors.surface, CardShape)) {
                     ListRow(Icons.Outlined.Notifications, stringResource(R.string.product_alerts), subtitle = stringResource(R.string.product_alerts_sub)) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.farmsy.app/alerts")))

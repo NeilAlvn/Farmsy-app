@@ -10,6 +10,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.farmsy.android.core.Access
 import app.farmsy.android.core.NotificationRowState
 import app.farmsy.android.core.PushRegistrar
 import androidx.compose.foundation.background
@@ -349,9 +350,9 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
                     Icons.Outlined.Notifications, stringResource(R.string.product_alerts),
                     // `access`, the collected profile's flag, not
                     // `session.hasFullAccess` — that one invalidates nothing.
-                    subtitle = if (access) null else stringResource(R.string.farmsy_plus),
+                    subtitle = if (Access.hasTools(access)) null else stringResource(R.string.farmsy_plus),
                 ) {
-                    if (access) open("https://www.farmsy.app/alerts") else onOpenPlus()
+                    if (Access.hasTools(access)) open("https://www.farmsy.app/alerts") else onOpenPlus()
                 }
             }
 
@@ -759,7 +760,7 @@ private fun MembershipSection(profile: app.farmsy.android.core.Profile?) {
                     // Farm details are free now (P0-2). Reuse the Plus paywall's own
                     // planning/alerts line rather than "unlock every farm".
                     Text(
-                        stringResource(R.string.pro_unlock_sub),
+                        stringResource(if (Access.TOOLS_FREE) R.string.recipes_unlock_sub else R.string.pro_unlock_sub),
                         style = geist(14.sp), color = FarmsyColors.inkMuted
                     )
                 }

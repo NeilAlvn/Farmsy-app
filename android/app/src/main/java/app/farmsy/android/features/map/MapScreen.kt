@@ -106,6 +106,7 @@ import app.farmsy.android.LocalSession
 import app.farmsy.android.LocalLocationHelper
 import app.farmsy.android.LocalTrip
 import app.farmsy.android.R
+import app.farmsy.android.core.Access
 import app.farmsy.android.core.AnalyticsEvent
 import app.farmsy.android.core.AnalyticsProp
 import app.farmsy.android.core.AnalyticsValue
@@ -342,7 +343,7 @@ fun MapScreen(onOpenFarm: (FarmPin) -> Unit, focusPin: FarmPin? = null, bottomIn
     // composition) — so buying Plus mid-session unlocks the Confirmed-today
     // chip and its pins instead of leaving them locked.
     val profile by session.profile.collectAsState()
-    val hasFullAccess = profile?.hasFullAccess == true
+    val hasTools = Access.hasTools(profile?.hasFullAccess == true)
     val isLoading by farms.isLoading.collectAsState()
     val loadError by farms.loadError.collectAsState()
     val searchText by farms.searchText.collectAsState()
@@ -572,7 +573,7 @@ fun MapScreen(onOpenFarm: (FarmPin) -> Unit, focusPin: FarmPin? = null, bottomIn
                 visible.forEach { pin ->
                     // The focused pin is drawn highlighted below — skip it here.
                     if (pin.osmId == focusPin?.osmId) return@forEach
-                    val confirmed = hasFullAccess && pin.osmId in confirmedToday
+                    val confirmed = hasTools && pin.osmId in confirmedToday
                     key(pin.osmId) {
                         Marker(
                             state = MarkerState(LatLng(pin.lat, pin.lng)),
@@ -621,7 +622,7 @@ fun MapScreen(onOpenFarm: (FarmPin) -> Unit, focusPin: FarmPin? = null, bottomIn
                         Marker(
                             state = MarkerState(LatLng(fp.lat, fp.lng)),
                             title = fp.name, snippet = fp.city,
-                            icon = highlightedPinBitmap(fp.primaryCategory, hasFullAccess && fp.osmId in confirmedToday),
+                            icon = highlightedPinBitmap(fp.primaryCategory, hasTools && fp.osmId in confirmedToday),
                             anchor = androidx.compose.ui.geometry.Offset(0.5f, 1f),
                             zIndex = 4f,
                             onClick = { onOpenFarm(fp); true },
@@ -738,11 +739,11 @@ fun MapScreen(onOpenFarm: (FarmPin) -> Unit, focusPin: FarmPin? = null, bottomIn
                     if (n > 0) {
                         Chip(
                             stringResource(R.string.confirmed_open_today_arg, n),
-                            icon = if (hasFullAccess) null else Icons.Filled.Lock,
+                            icon = if (hasTools) null else Icons.Filled.Lock,
                             selected = fConfirmed,
                             dot = if (fConfirmed) null else FarmsyColors.vividPositive,
                         ) {
-                            if (hasFullAccess) {
+                            if (hasTools) {
                                 farms.confirmedTodayIds.value = confirmedToday
                                 farms.filterConfirmedToday.value = !fConfirmed
                             } else {

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalUriHandler
+import app.farmsy.android.core.Access
 import app.farmsy.android.core.PushRegistrar
 import app.farmsy.android.features.auth.AuthSheetMode
 import app.farmsy.android.ui.theme.Badge
@@ -230,7 +231,13 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
     // Free against Plus, row by row. Looking is free; Farmsy doing the work is
     // Plus (owner, 2026-09-21). The table is the value story — it sits above the
     // prices, Cropsy's v3 order (owner, 2026-10-15). Twin of iOS `rows`.
-    val rows = listOf(
+    val rows = if (Access.TOOLS_FREE) listOf(
+        stringResource(R.string.pro2_row_map) to true,
+        stringResource(R.string.pro2_row_open) to true,
+        stringResource(R.string.pro3_row_routes_list) to true,
+        stringResource(R.string.pro2_row_alerts) to true,
+        stringResource(R.string.pro3_row_recipes) to false,
+    ) else listOf(
         stringResource(R.string.pro2_row_map) to true,
         stringResource(R.string.pro2_row_open) to false,
         stringResource(R.string.pro2_row_list) to false,
@@ -264,9 +271,9 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White, modifier = Modifier.size(16.dp)) }
                 }
-                Text(stringResource(R.string.pro2_title), style = display(28.sp, FontWeight.SemiBold), color = Color.White,
+                Text(stringResource(if (Access.TOOLS_FREE) R.string.pro3_title else R.string.pro2_title), style = display(28.sp, FontWeight.SemiBold), color = Color.White,
                     modifier = Modifier.padding(top = 8.dp))
-                Text(stringResource(R.string.pro2_sub), style = geist(15.sp), color = Color.White.copy(alpha = 0.82f))
+                Text(stringResource(if (Access.TOOLS_FREE) R.string.pro3_sub else R.string.pro2_sub), style = geist(15.sp), color = Color.White.copy(alpha = 0.82f))
             }
 
             Column(
