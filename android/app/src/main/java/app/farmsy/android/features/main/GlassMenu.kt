@@ -1,6 +1,8 @@
 package app.farmsy.android.features.main
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -64,14 +66,17 @@ fun GlassMenu(open: Boolean, onClose: () -> Unit, onOpenPlus: () -> Unit) {
         val scope = rememberCoroutineScope()
         BoxWithConstraints {
             val width = minOf(maxWidth * 0.84f, 360.dp)
+            val panelShape = RoundedCornerShape(topEnd = Radius.sheet, bottomEnd = Radius.sheet)
             fun settle() = scope.launch { animate(drag, 0f, animationSpec = spring(dampingRatio = 0.85f)) { v, _ -> drag = v } }
             Box(
                 Modifier.width(width).fillMaxHeight()
                     .offset { IntOffset(drag.roundToInt(), 0) }
-                    .glassSurface(RoundedCornerShape(topEnd = Radius.sheet, bottomEnd = Radius.sheet))
-                    // Without a backdrop blur the tab behind shows through as noise; a second
-                    // cream layer keeps the text readable.
-                    .background(FarmsyColors.cream.copy(alpha = 0.8f))
+                    .then(
+                        // Blurred content sits behind on API 31+ (see MainScreen); older devices
+                        // cannot blur, so the panel is solid there.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.glassSurface(panelShape)
+                        else Modifier.clip(panelShape).background(FarmsyColors.cream),
+                    )
                     .semantics { paneTitle = panelTitle }
                     // Children (the vertical scroll) see a drag first and consume it, so
                     // this only reacts when the movement is horizontal.

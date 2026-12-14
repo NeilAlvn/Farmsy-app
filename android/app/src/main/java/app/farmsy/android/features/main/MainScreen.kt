@@ -36,6 +36,7 @@ import app.farmsy.android.features.home.HomeScreen
 import app.farmsy.android.features.map.ProUpsellSheet
 import app.farmsy.android.features.community.CommunityScreen
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.blur
 import app.farmsy.android.features.shopping.ShoppingScreen
 import app.farmsy.android.ui.theme.Radius
 import app.farmsy.android.ui.theme.Space
@@ -174,10 +175,7 @@ fun FloatingTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modif
         (hover ?: selected).ordinal.toFloat(), spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "lens",
     )
     // No growth under the system "Remove animations" setting.
-    val context = LocalContext.current
-    val reduceMotion = remember {
-        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
+    val reduceMotion = rememberReduceMotion()
     val lensScale by animateFloatAsState(if (hover != null && !reduceMotion) 1.08f else 1f, label = "lensScale")
     val tabWidth = 56.dp
     Box(
@@ -284,6 +282,7 @@ fun MainScreen() {
     /// always one tap from "what is it".
     fun openFarm(pin: FarmPin, source: AnalyticsValue.Source) {
         showProfile = false
+        showCommunity = false
         tab = AppTab.MAP
         selectedPin = pin
         focusPin = pin
@@ -325,7 +324,7 @@ fun MainScreen() {
             // in `showProfile`, so "take me to Shopping" from inside one of those
             // changed the tab underneath and left the sheet on top, which reads as
             // nothing having happened.
-            showTab = { tab = it; route = null; productSlug = null; showProfile = false },
+            showTab = { tab = it; route = null; productSlug = null; showProfile = false; showCommunity = false },
             openTrips = { requireAuth(AnalyticsValue.Trigger.TRIPS) { route = SheetRoute.TRIPS } },
             openProfile = { openMenu(AnalyticsValue.MenuSource.AVATAR) },
             openCommunity = { showProfile = false; showCommunity = true },
@@ -447,16 +446,17 @@ fun MainScreen() {
     // nothing. Wrapping the whole `BottomSheetScaffold` call fixes both.
     // The content behind the menu shrinks a little (not under reduced motion) and is
     // hidden from TalkBack while the menu is open.
-    val menuContext = LocalContext.current
-    val reduceMotion = remember {
-        android.provider.Settings.Global.getFloat(menuContext.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
+    val reduceMotion = rememberReduceMotion()
     val behindScale by animateFloatAsState(if (showProfile && !reduceMotion) 0.94f else 1f, label = "menuScale")
+    // The glass panel can't blur what is behind it in Compose, so the content behind
+    // is blurred instead (API 31+; Modifier.blur is a no-op below, the panel is solid there).
+    val behindBlur by animateFloatAsState(if (showProfile) 24f else 0f, label = "menuBlur")
     CompositionLocalProvider(LocalShell provides shell) {
     Box(Modifier.fillMaxSize()) {
     BottomSheetScaffold(
         modifier = Modifier
             .graphicsLayer { scaleX = behindScale; scaleY = behindScale }
+            .blur(behindBlur.dp)
             .then(if (showProfile) Modifier.clearAndSetSemantics {} else Modifier),
         scaffoldState = scaffoldState,
         sheetPeekHeight = peek,
@@ -589,3 +589,13 @@ private fun Modifier.capsuleShadow(color: Color, blurRadius: Dp, offsetY: Dp): M
         val r = size.height / 2f   // fully-rounded (capsule) — radius = half the height
         drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, dy, size.width, size.height + dy, r, r, paint.asFrameworkPaint()) }
     }
+
+/// The system "Remove animations" setting (either scale at 0), read once per composition.
+@Composable
+fun rememberReduceMotion(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        listOf(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, android.provider.Settings.Global.TRANSITION_ANIMATION_SCALE)
+            .any { android.provider.Settings.Global.getFloat(context.contentResolver, it, 1f) == 0f }
+    }
+}
