@@ -2,18 +2,19 @@ import SwiftUI
 import CoreLocation
 
 /// Discover — inspiration, not utility. Three tabs under one title, the Nime
-/// pattern: Season (the year as a rail of months, each with what is ripe and
-/// what to make), Discover (what just arrived, grandmother's tips, pick your
-/// own, the community), Farms (search, four chips, farms with a story).
+/// pattern: Farms (search, four chips, farms with a story), Season (the next
+/// twelve months as a rail, each with what is ripe and what to make), Discover
+/// (the recipe of the month, what just arrived, recipes from the season,
+/// grandmother's tips, pick your own, the community).
 struct DiscoverScreen: View {
     enum Tab: String, CaseIterable, Identifiable {
-        case season, discover, farms
+        case farms, season, discover
         var id: String { rawValue }
         var title: String {
             switch self {
+            case .farms: String(localized: "Farms")
             case .season: String(localized: "Season")
             case .discover: String(localized: "Discover")
-            case .farms: String(localized: "Farms")
             }
         }
     }
@@ -22,8 +23,9 @@ struct DiscoverScreen: View {
     @Environment(LocationManager.self) private var locationManager
     @Environment(TripStore.self) private var trip
     @Environment(\.shell) private var shell
+    @Environment(SessionStore.self) private var session
     @AppStorage("searchRadiusKm") private var radiusKm = 15.0
-    @State private var tab: Tab = .season
+    @State private var tab: Tab = .farms
     @State private var seasons = Seasons.shared
     @State private var catalogue = ShoppingItems.shared
     @State private var tips = Tips.shared
@@ -31,6 +33,7 @@ struct DiscoverScreen: View {
     @State private var recent: [Ping] = []
     @State private var recentLoaded = false
     @State private var openMonth: Int?
+    @State private var openRecipe: Recipe?
     @State private var farmQuery = ""
     @State private var farmChips: Set<FarmChip> = []
 
@@ -52,9 +55,9 @@ struct DiscoverScreen: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: Space.s2) {
                     switch tab {
+                    case .farms: farmsTab
                     case .season: SeasonRail(openMonth: $openMonth)
                     case .discover: discoverTab
-                    case .farms: farmsTab
                     }
                 }
                 .padding(.horizontal, Space.s4)
@@ -63,6 +66,7 @@ struct DiscoverScreen: View {
             .refreshable { await loadRecent() }
         }
         .background(Color.cream.ignoresSafeArea())
+        .recipeSheet($openRecipe)
         .sheet(item: Binding(get: { openMonth.map(MonthID.init) }, set: { openMonth = $0?.month })) { m in
             MonthSheet(month: m.month)
                 .presentationDetents([.large])
@@ -74,6 +78,7 @@ struct DiscoverScreen: View {
         .task { await catalogue.loadIfNeeded() }
         .task { await tips.loadIfNeeded() }
         .task { await products.loadIfNeeded() }
+        .task { await RecipesStore.shared.loadIfNeeded() }
         .task { await loadRecent() }
     }
 
@@ -110,10 +115,12 @@ struct DiscoverScreen: View {
         if !recentLoaded && tips.tips.isEmpty {
             ForEach(0..<3, id: \.self) { _ in SkeletonBox(cornerRadius: Radius.card).frame(height: 150) }
         } else {
+            recipeOfMonthSection
             justArrivedSection
-            recipeOfWeekSection
+            moreFromSeasonSection
             tipsSection
             pickYourOwnSection
+            recipeCounterCard
             communitySection
             if recent.isEmpty && tips.tips.isEmpty && pickYourOwn.isEmpty {
                 EmptyState(icon: "leaf", title: String(localized: "Nothing new yet"),
@@ -141,6 +148,11 @@ struct DiscoverScreen: View {
                                 Text(entry.item.label).role(.subheading).lineLimit(1)
                                 Text(entry.farms == 1 ? String(localized: "1 farm") : String(localized: "\(entry.farms) farms"))
                                     .role(.caption, .inkMuted)
+                                let n = RecipesStore.shared.count(forProduct: entry.item.id)
+                                if n > 0 {
+                                    Text(n == 1 ? String(localized: "1 recipe") : String(localized: "\(n) recipes"))
+                                        .role(.caption, .inkMuted)
+                                }
                             }
                             .frame(width: 124, alignment: .leading)
                             .padding(Space.s4)
@@ -152,6 +164,73 @@ struct DiscoverScreen: View {
                 .padding(.trailing, Space.s4)
             }
             .padding(.trailing, -Space.s4)
+        }
+    }
+
+    private var currentMonth: Int { Calendar.current.component(.month, from: Date()) }
+    private func locked(_ r: Recipe) -> Bool { !r.isFree && !session.hasFullAccess }
+
+    /// The free recipe of this month, full width. Without one (recipes not loaded
+    /// or none free this month) the tab keeps its old top card.
+    @ViewBuilder
+    private var recipeOfMonthSection: some View {
+        if let recipe = RecipesStore.shared.freeOfMonth(currentMonth) {
+            SectionHeader(title: String(localized: "Recipe of the month")).padding(.top, 0)
+            Button { Haptics.tap(); openRecipe = recipe } label: {
+                ZStack(alignment: .topLeading) {
+                    RecipeCard(recipe: recipe, locked: locked(recipe))
+                    Badge(text: String(localized: "Free this month")).padding(Space.s2)
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            recipeOfWeekSection
+        }
+    }
+
+    @ViewBuilder
+    private var moreFromSeasonSection: some View {
+        let picks = RecipesStore.shared.lockedInSeason(
+            currentMonth, week: Calendar(identifier: .iso8601).component(.weekOfYear, from: Date()), limit: 6)
+        if !picks.isEmpty {
+            SectionHeader(title: String(localized: "More from the season"),
+                          action: (String(localized: "All recipes"), { shell.showTab(.recipes) }))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: Space.s3) {
+                    ForEach(picks) { recipe in
+                        Button { Haptics.tap(); openRecipe = recipe } label: {
+                            RecipeCard(recipe: recipe, locked: locked(recipe), width: 160)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.trailing, Space.s4)
+            }
+            .padding(.trailing, -Space.s4)
+        }
+    }
+
+    /// For non-members: what Plus unlocks, in numbers.
+    @ViewBuilder
+    private var recipeCounterCard: some View {
+        let all = RecipesStore.shared.all
+        if !session.hasFullAccess && !all.isEmpty {
+            let inSeason = all.filter { $0.kind == .dish && $0.months.contains(currentMonth) }.count
+            HStack(spacing: Space.s3) {
+                Image(systemName: "fork.knife")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.farmGreen)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "\(all.count) recipes for what the farms sell")).role(.subheading)
+                    Text(String(localized: "\(inSeason) in season now")).role(.caption, .inkMuted)
+                }
+                Spacer(minLength: Space.s2)
+                Button(String(localized: "See recipes")) { Haptics.tap(); shell.showTab(.recipes) }
+                    .buttonStyle(PillButtonStyle(.soft, size: .small))
+            }
+            .padding(Space.s4)
+            .glassSurface(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .padding(.top, Space.s3)
         }
     }
 
@@ -238,7 +317,7 @@ struct DiscoverScreen: View {
     private var communitySection: some View {
         if !recent.isEmpty {
             SectionHeader(title: String(localized: "From the community"),
-                          action: (String(localized: "See all"), { shell.showTab(.community) }))
+                          action: (String(localized: "See all"), { shell.openCommunity() }))
             VStack(spacing: Space.s2) {
                 ForEach(recent.prefix(2)) { ping in
                     PingCard(ping: ping,

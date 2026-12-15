@@ -65,7 +65,7 @@ struct AddFarmView: View {
                     .foregroundStyle(Color.inkMuted)
                     .lineSpacing(2)
 
-                if !session.hasFullAccess {
+                if !session.hasTools {
                     membersNote
                 }
 

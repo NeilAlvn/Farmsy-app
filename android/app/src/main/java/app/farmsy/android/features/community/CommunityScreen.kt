@@ -48,6 +48,7 @@ import app.farmsy.android.LocalLocationHelper
 import app.farmsy.android.LocalRequestAuth
 import app.farmsy.android.LocalSession
 import app.farmsy.android.R
+import app.farmsy.android.core.Access
 import app.farmsy.android.core.Contributions
 import app.farmsy.android.core.FarmContentApi
 import app.farmsy.android.core.LeaderRow
@@ -145,7 +146,7 @@ fun CommunityScreen() {
     // plain field read that invalidates nothing, so a membership bought
     // mid-session would leave this tab locked.
     val profile by session.profile.collectAsState()
-    val plus = profile?.hasFullAccess == true
+    val plus = Access.hasTools(profile?.hasFullAccess == true)
     val myId = session.session.collectAsState().value?.user?.id
     val stats by Contributions.stats.collectAsState()
     val boardAll by Contributions.leaderboard.collectAsState()

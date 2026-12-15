@@ -303,7 +303,7 @@ struct CommunityScreen: View {
     /// Plus: minutes and hours. Free: the day, which the summary already gives.
     private func when(_ date: Date) -> String {
         let mins = max(0, Int(Date().timeIntervalSince(date) / 60))
-        if session.hasFullAccess {
+        if session.hasTools {
             if mins < 60 { return String(localized: "\(mins) min ago") }
             if mins < 60 * 36 { return String(localized: "\(mins / 60) h ago") }
         }

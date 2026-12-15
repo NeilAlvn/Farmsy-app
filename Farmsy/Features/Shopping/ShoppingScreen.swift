@@ -194,7 +194,7 @@ struct ShoppingScreen: View {
             // on screen was dead with the reason out of view. Ask for location
             // instead — it is exactly what unblocks everything below.
             guard origin != nil else { Haptics.tap(); locationManager.request(); return }
-            if session.hasFullAccess {
+            if session.hasTools {
                 Haptics.tap()
                 if let plan, !plan.isEmpty { buildRoute(plan) } else { findFarms() }
             } else {
@@ -205,11 +205,11 @@ struct ShoppingScreen: View {
                 if isPlanning {
                     ProgressView().tint(.white)
                 } else {
-                    Image(systemName: !session.hasFullAccess ? "lock.fill" : (stops > 0 ? "car.fill" : "sparkles"))
+                    Image(systemName: !session.hasTools ? "lock.fill" : (stops > 0 ? "car.fill" : "sparkles"))
                         .font(.system(size: 15, weight: .semibold))
                 }
                 Group {
-                    if !session.hasFullAccess {
+                    if !session.hasTools {
                         Text(String(localized: "See which farms"))
                     } else if stops > 0 {
                         Text(String(localized: "Build my route · \(stops) stops"))
@@ -220,7 +220,7 @@ struct ShoppingScreen: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 Spacer()
-                Badge(text: "PLUS", fill: .vivid, ink: .ink)
+                if !session.hasTools { Badge(text: "PLUS", fill: .vivid, ink: .ink) }
             }
             .padding(.horizontal, Space.s5)
         }
@@ -274,7 +274,7 @@ struct ShoppingScreen: View {
                          : String(localized: "\(n) farms within \(Int(radiusKm)) km sell something on your list."))
                         .role(.body)
                     if n > 0 {
-                        if session.hasFullAccess {
+                        if session.hasTools {
                             planView
                         } else if let plan, !plan.isEmpty {
                             sampleView(plan)

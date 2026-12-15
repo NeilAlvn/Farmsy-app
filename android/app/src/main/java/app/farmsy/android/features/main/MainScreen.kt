@@ -1,6 +1,18 @@
 package app.farmsy.android.features.main
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import app.farmsy.android.core.SegmentMath
+import app.farmsy.android.ui.theme.glassSurface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,12 +29,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import app.farmsy.android.features.community.CommunityScreen
+import app.farmsy.android.features.recipes.RecipesScreen
 import app.farmsy.android.features.discover.DiscoverScreen
 import app.farmsy.android.features.discover.ProductBottomSheet
 import app.farmsy.android.features.home.HomeScreen
 import app.farmsy.android.features.map.ProUpsellSheet
-import app.farmsy.android.features.profile.ProfileScreen
+import app.farmsy.android.features.community.CommunityScreen
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.blur
 import app.farmsy.android.features.shopping.ShoppingScreen
 import app.farmsy.android.ui.theme.Radius
 import app.farmsy.android.ui.theme.Space
@@ -108,25 +122,25 @@ import app.farmsy.android.features.trips.TripsScreen
 import app.farmsy.android.ui.theme.FarmsyColors
 import kotlinx.coroutines.launch
 
-/// Five tabs, one floating pill: Home · Shopping · Map · Discover · Community
-/// (iOS AppShell). Profile opens from the Home header. Sheets that any tab can
+/// Five tabs, one floating pill: Home · Shopping · Map · Discover · Recipes
+/// (iOS AppShell). The menu drawer opens from the Home header avatar; Community is a root sheet it opens. Sheets that any tab can
 /// raise — the farm card, sign-in, the trip planner, the membership sheet — live
 /// here once, and screens reach them through `LocalShell`.
 ///
 /// PORT NOTE (detents): the farm card and the trip planner stay detented sheets
 /// over the live content (`BottomSheetScaffold`, peek = the partial detent, the
 /// expanded state capped at 0.92 so a strip of the tab stays visible), exactly as
-/// before the redesign; Profile and Plus are modal sheets.
+/// before the redesign; Community and Plus are modal sheets.
 private enum class SheetRoute { FARM, TRIPS }
 
 /// Farmsy's own glyphs (res/drawable/ic_tab_*): a farmhouse, a basket, a
-/// folded map, a seedling, two people. Outline at rest, solid when selected.
+/// folded map, a seedling, a pot. Outline at rest, solid when selected.
 enum class AppTab(@StringRes val titleRes: Int, @DrawableRes val iconRes: Int, @DrawableRes val fillRes: Int) {
     HOME(R.string.home, R.drawable.ic_tab_home, R.drawable.ic_tab_home_fill),
     SHOPPING(R.string.shopping, R.drawable.ic_tab_shopping, R.drawable.ic_tab_shopping_fill),
     MAP(R.string.map, R.drawable.ic_tab_map, R.drawable.ic_tab_map_fill),
     DISCOVER(R.string.discover, R.drawable.ic_tab_discover, R.drawable.ic_tab_discover_fill),
-    COMMUNITY(R.string.community, R.drawable.ic_tab_community, R.drawable.ic_tab_community_fill),
+    RECIPES(R.string.recipes, R.drawable.ic_tab_recipes, R.drawable.ic_tab_recipes_fill),
 }
 
 /// What a screen can ask the shell to do.
@@ -135,6 +149,8 @@ class ShellActions(
     val showTab: (AppTab) -> Unit = {},
     val openTrips: () -> Unit = {},
     val openProfile: () -> Unit = {},
+    /// The Community feed, in a sheet of its own over everything (also from the menu).
+    val openCommunity: () -> Unit = {},
     /// Opens the one Plus sheet, saying what asked for it. The sheet reports
     /// `paywall_viewed` with that trigger when it appears, so a call site can
     /// neither forget to report nor report a paywall that never showed.
@@ -150,31 +166,76 @@ val LocalShell = staticCompositionLocalOf { ShellActions() }
 @Composable
 fun FloatingTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
     val tap = rememberTapHaptic()
-    Row(
+    val currentSelected by rememberUpdatedState(selected)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    // The tab under the finger while it is down; the lens follows it, then the
+    // release selects it.
+    var hover by remember { mutableStateOf<AppTab?>(null) }
+    val lensIndex by animateFloatAsState(
+        (hover ?: selected).ordinal.toFloat(), spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "lens",
+    )
+    // No growth under the system "Remove animations" setting.
+    val reduceMotion = rememberReduceMotion()
+    val lensScale by animateFloatAsState(if (hover != null && !reduceMotion) 1.08f else 1f, label = "lensScale")
+    val tabWidth = 56.dp
+    Box(
         modifier
             .capsuleShadow(FarmsyColors.ink.copy(alpha = 0.10f), blurRadius = 12.dp, offsetY = 8.dp)
             .height(TabBarInset.height)
-            .background(FarmsyColors.surface, CircleShape)
-            .border(1.dp, FarmsyColors.hairline, CircleShape)
+            .glassSurface(CircleShape)
             .padding(horizontal = Space.s3),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        AppTab.entries.forEach { tab ->
-            val on = tab == selected
-            val label = stringResource(tab.titleRes)
-            Box(
-                Modifier.size(56.dp, 44.dp)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                        if (!on) tap()
-                        onSelect(tab)
+        Box(
+            Modifier.offset(x = tabWidth * lensIndex).size(tabWidth, 44.dp)
+                .graphicsLayer { scaleX = lensScale; scaleY = lensScale }
+                .background(FarmsyColors.creamFill.copy(alpha = 0.9f), CircleShape),
+        )
+        Row(
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val count = AppTab.entries.size
+                    fun at(x: Float) = AppTab.entries[SegmentMath.index(x, tabWidth.toPx() * count, count)]
+                    try {
+                        hover = at(down.position.x)
+                        var released = false
+                        while (true) {
+                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (c.isConsumed) break
+                            if (!c.pressed) { released = true; break }
+                            val t = at(c.position.x)
+                            if (t != hover) { tap(); hover = t }
+                            c.consume()
+                        }
+                        // A cancelled gesture selects nothing.
+                        if (released) hover?.let { if (it != currentSelected) tap(); currentOnSelect(it) }
+                    } finally {
+                        hover = null
                     }
-                    .semantics { contentDescription = label; this.selected = on },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(if (on) tab.fillRes else tab.iconRes), null,
-                    tint = if (on) FarmsyColors.ink else FarmsyColors.inkMuted, modifier = Modifier.size(26.dp),
-                )
+                }
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppTab.entries.forEach { tab ->
+                val on = tab == selected
+                val pressed = tab == hover
+                val label = stringResource(tab.titleRes)
+                val scale by animateFloatAsState(if (pressed && !reduceMotion) 1.2f else 1f, label = "tabIcon")
+                Box(
+                    Modifier.size(tabWidth, 44.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = label; role = Role.Tab; this.selected = on
+                            onClick { currentOnSelect(tab); true }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(if (on || pressed) tab.fillRes else tab.iconRes), null,
+                        tint = if (on || pressed) FarmsyColors.ink else FarmsyColors.inkMuted,
+                        modifier = Modifier.size(26.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                    )
+                }
             }
         }
     }
@@ -195,6 +256,7 @@ fun MainScreen() {
     var selectedPin by remember { mutableStateOf<FarmPin?>(null) }
     var focusPin by remember { mutableStateOf<FarmPin?>(null) }
     var showProfile by remember { mutableStateOf(false) }
+    var showCommunity by remember { mutableStateOf(false) }
     var showPlus by remember { mutableStateOf(false) }
     // What asked for the Plus sheet — read once by the sheet itself, in a
     // LaunchedEffect, so `paywall_viewed` fires exactly once per presentation.
@@ -219,6 +281,8 @@ fun MainScreen() {
     /// another tab switches to the map and flies to it, so "where is it" is
     /// always one tap from "what is it".
     fun openFarm(pin: FarmPin, source: AnalyticsValue.Source) {
+        showProfile = false
+        showCommunity = false
         tab = AppTab.MAP
         selectedPin = pin
         focusPin = pin
@@ -240,23 +304,23 @@ fun MainScreen() {
         }
     }
 
+    // ponytail: no edge swipe on Android, the system back gesture owns the left edge.
+    fun openMenu(source: AnalyticsValue.MenuSource) {
+        showProfile = true
+        Observability.capture(AnalyticsEvent.MENU_OPENED, mapOf(AnalyticsProp.SOURCE to source.key))
+    }
+
     val shell = remember {
         ShellActions(
             openFarm = { openFarm(it, AnalyticsValue.Source.WHATS_NEW) },
-            // Switching tab also closes any open sheet. Without this the tab
-            // changed underneath and the sheet stayed on top of it, so asking for
-            // the map from inside Trips or a product sheet looked like nothing
-            // happened. `FarmProductsSection` was already working around it by
-            // calling `onClose()` first; this makes that the default rather than
-            // something each call site has to remember.
-            // Switching tab closes whatever is covering it. Clearing `route` alone
-            // was not enough: a product sheet lives in `productSlug` and a profile
-            // in `showProfile`, so "take me to Shopping" from inside one of those
-            // changed the tab underneath and left the sheet on top, which reads as
-            // nothing having happened.
-            showTab = { tab = it; route = null; productSlug = null; showProfile = false },
+            // Switching tab closes whatever is covering it: the farm/trip sheet
+            // (`route`), a product sheet, the menu drawer and Community. Without
+            // this the tab changed underneath and the sheet stayed on top, which
+            // reads as nothing having happened.
+            showTab = { tab = it; route = null; productSlug = null; showProfile = false; showCommunity = false },
             openTrips = { requireAuth(AnalyticsValue.Trigger.TRIPS) { route = SheetRoute.TRIPS } },
-            openProfile = { showProfile = true },
+            openProfile = { openMenu(AnalyticsValue.MenuSource.AVATAR) },
+            openCommunity = { showProfile = false; showCommunity = true },
             openPlus = { trigger -> plusTrigger = trigger; showPlus = true },
             openProduct = { productSlug = it },
         )
@@ -373,8 +437,20 @@ fun MainScreen() {
     // to the default no-op `ShellActions()`. Every `shell.*` call made from
     // the Trips or Farm sheet — including Task 4's "Unlock the route" —  did
     // nothing. Wrapping the whole `BottomSheetScaffold` call fixes both.
+    // The content behind the menu shrinks a little (not under reduced motion) and is
+    // hidden from TalkBack while the menu is open.
+    val reduceMotion = rememberReduceMotion()
+    val behindScale by animateFloatAsState(if (showProfile && !reduceMotion) 0.94f else 1f, label = "menuScale")
+    // The glass panel can't blur what is behind it in Compose, so the content behind
+    // is blurred instead (API 31+; Modifier.blur is a no-op below, the panel is solid there).
+    val behindBlur by animateFloatAsState(if (showProfile) 24f else 0f, label = "menuBlur")
     CompositionLocalProvider(LocalShell provides shell) {
+    Box(Modifier.fillMaxSize()) {
     BottomSheetScaffold(
+        modifier = Modifier
+            .graphicsLayer { scaleX = behindScale; scaleY = behindScale }
+            .blur(behindBlur.dp)
+            .then(if (showProfile) Modifier.clearAndSetSemantics {} else Modifier),
         scaffoldState = scaffoldState,
         sheetPeekHeight = peek,
         sheetContainerColor = FarmsyColors.cream,
@@ -414,7 +490,7 @@ fun MainScreen() {
                     AppTab.SHOPPING -> ShoppingScreen()
                     AppTab.MAP -> MapScreen(onOpenFarm = { openFarm(it, AnalyticsValue.Source.MAP_PIN) }, focusPin = focusPin, bottomInset = TabBarInset.content)
                     AppTab.DISCOVER -> DiscoverScreen()
-                    AppTab.COMMUNITY -> CommunityScreen()
+                    AppTab.RECIPES -> RecipesScreen()
                 }
             }
 
@@ -443,24 +519,45 @@ fun MainScreen() {
             )
         }
     }
+
+    GlassMenu(
+        open = showProfile,
+        onClose = { showProfile = false },
+        onOpenPlus = {
+            plusTrigger = AnalyticsValue.Trigger.PROFILE
+            showProfile = false
+            showPlus = true
+        },
+    )
+    }
     }
 
-    if (showProfile) {
+    // Community is a root sheet, not a child of the menu: its actions (open a farm,
+    // switch tab, sign in, Plus) close it first so nothing stays on top of the result.
+    if (showCommunity) {
+        val close = { showCommunity = false }
+        val communityShell = remember(shell) {
+            ShellActions(
+                openFarm = { close(); shell.openFarm(it) },
+                showTab = { close(); shell.showTab(it) },
+                openTrips = { close(); shell.openTrips() },
+                openProfile = { close(); shell.openProfile() },
+                openCommunity = shell.openCommunity,
+                openPlus = { close(); shell.openPlus(it) },
+                openProduct = { close(); shell.openProduct(it) },
+            )
+        }
         ModalBottomSheet(
-            onDismissRequest = { showProfile = false },
+            onDismissRequest = close,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = FarmsyColors.cream,
             shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet),
         ) {
-            Box(Modifier.fillMaxWidth().fillMaxHeight(0.96f).navigationBarsPadding()) {
-                ProfileScreen(
-                    onClose = { showProfile = false },
-                    onOpenPlus = {
-                        plusTrigger = AnalyticsValue.Trigger.PROFILE
-                        showProfile = false
-                        showPlus = true
-                    },
-                )
+            CompositionLocalProvider(
+                LocalShell provides communityShell,
+                LocalRequestAuth provides { close(); requestAuth() },
+            ) {
+                Box(Modifier.fillMaxWidth().fillMaxHeight(0.96f).navigationBarsPadding()) { CommunityScreen() }
             }
         }
     }
@@ -485,3 +582,13 @@ private fun Modifier.capsuleShadow(color: Color, blurRadius: Dp, offsetY: Dp): M
         val r = size.height / 2f   // fully-rounded (capsule) — radius = half the height
         drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, dy, size.width, size.height + dy, r, r, paint.asFrameworkPaint()) }
     }
+
+/// The system "Remove animations" setting (either scale at 0), read once per composition.
+@Composable
+fun rememberReduceMotion(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        listOf(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, android.provider.Settings.Global.TRANSITION_ANIMATION_SCALE)
+            .any { android.provider.Settings.Global.getFloat(context.contentResolver, it, 1f) == 0f }
+    }
+}

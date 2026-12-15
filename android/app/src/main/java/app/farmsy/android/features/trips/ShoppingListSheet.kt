@@ -47,6 +47,7 @@ import app.farmsy.android.LocalFarms
 import app.farmsy.android.LocalSession
 import app.farmsy.android.LocalTrip
 import app.farmsy.android.R
+import app.farmsy.android.core.Access
 import app.farmsy.android.core.AnalyticsValue
 import app.farmsy.android.core.FarmPin
 import app.farmsy.android.core.LanguageStore
@@ -93,7 +94,7 @@ fun ShoppingListSheet(origin: LatLng, onUnlock: () -> Unit, onDismiss: () -> Uni
     // Collected, not read off the store, so buying Plus mid-session unlocks
     // this sheet instead of leaving it blurred (final review #2).
     val profile by session.profile.collectAsState()
-    val hasFullAccess = profile?.hasFullAccess == true
+    val hasTools = Access.hasTools(profile?.hasFullAccess == true)
     // The picked list as catalogue items — what the coverage sentence counts
     // against, the same "of N products" iOS says.
     val picked = remember(wanted, catalogue) { wanted.mapNotNull { ShoppingItems.item(it) } }
@@ -195,7 +196,7 @@ fun ShoppingListSheet(origin: LatLng, onUnlock: () -> Unit, onDismiss: () -> Uni
                 // the identical locked sample instead of the named farms
                 // (final review #1).
                 plan?.let { p ->
-                    if (hasFullAccess || p.isEmpty) {
+                    if (hasTools || p.isEmpty) {
                         ResultCard(p, pins, ::labels)
                     } else {
                         LockedSample(
@@ -215,7 +216,7 @@ fun ShoppingListSheet(origin: LatLng, onUnlock: () -> Unit, onDismiss: () -> Uni
                 // adding the farms it found to the trip is the paid half, so
                 // for a free visitor the button says what it does and opens Plus.
                 val ready = plan?.isEmpty == false
-                val locked = ready && !hasFullAccess
+                val locked = ready && !hasTools
                 if (isPlanning) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = FarmsyColors.farmGreen)

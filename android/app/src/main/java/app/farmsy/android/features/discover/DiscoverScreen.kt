@@ -57,7 +57,19 @@ import app.farmsy.android.core.Ping
 import app.farmsy.android.core.MonthState
 import app.farmsy.android.core.ProductMatch
 import app.farmsy.android.core.ProductProfile
+import app.farmsy.android.LocalSession
 import app.farmsy.android.core.Products
+import app.farmsy.android.core.Recipe
+import app.farmsy.android.core.RecipePicks
+import app.farmsy.android.core.RecipesStore
+import app.farmsy.android.features.recipes.RecipeCard
+import app.farmsy.android.features.recipes.RecipeDetailSheet
+import app.farmsy.android.ui.theme.PillButton
+import app.farmsy.android.ui.theme.PillSize
+import app.farmsy.android.ui.theme.PillVariant
+import app.farmsy.android.ui.theme.Badge
+import app.farmsy.android.ui.theme.glassSurface
+import androidx.compose.material.icons.filled.Restaurant
 import app.farmsy.android.core.SearchRadius
 import app.farmsy.android.core.Seasons
 import app.farmsy.android.core.ShoppingItem
@@ -92,11 +104,12 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.max
 
 /// Discover — inspiration, not utility. Three tabs under one title, the Nime
-/// pattern: Season (the year as a rail of months, each with what is ripe and
-/// what to make), Discover (what just arrived, grandmother's tips, pick your
-/// own, the community), Farms (search, four chips, farms with a story).
+/// pattern: Farms (search, four chips, farms with a story), Season (the next
+/// twelve months as a rail, each with what is ripe and what to make), Discover
+/// (the recipe of the month, what just arrived, recipes from the season,
+/// grandmother's tips, pick your own, the community).
 enum class DiscoverTab(val labelRes: Int) {
-    SEASON(R.string.discover_tab_season), DISCOVER(R.string.discover), FARMS(R.string.discover_tab_farms)
+    FARMS(R.string.discover_tab_farms), SEASON(R.string.discover_tab_season), DISCOVER(R.string.discover)
 }
 
 enum class FarmChip(val labelRes: Int) {
@@ -135,8 +148,12 @@ fun DiscoverScreen() {
     var recent by remember { mutableStateOf<List<Ping>>(emptyList()) }
     var recentLoaded by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
-    var tab by remember { mutableStateOf(DiscoverTab.SEASON) }
+    var tab by remember { mutableStateOf(DiscoverTab.FARMS) }
     var openMonth by remember { mutableStateOf<Int?>(null) }
+    var openRecipe by remember { mutableStateOf<Recipe?>(null) }
+    val profile by LocalSession.current.profile.collectAsState()
+    val hasFullAccess = profile?.hasFullAccess == true
+    val allRecipes by RecipesStore.all.collectAsState()
     var farmQuery by remember { mutableStateOf("") }
     var farmChips by remember { mutableStateOf(setOf<FarmChip>()) }
 
@@ -153,6 +170,7 @@ fun DiscoverScreen() {
     LaunchedEffect(Unit) { ShoppingItems.loadIfNeeded() }
     LaunchedEffect(Unit) { Tips.loadIfNeeded() }
     LaunchedEffect(Unit) { Products.loadIfNeeded(Products.lang(context)) }
+    LaunchedEffect(Unit) { RecipesStore.loadIfNeeded() }
     LaunchedEffect(Unit) { loadRecent() }
 
     // "Just arrived": products people mentioned at farms in the last month,
@@ -200,11 +218,45 @@ fun DiscoverScreen() {
         if (pool.isEmpty()) null else pool[today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) % pool.size]
     }
 
+    val today = LocalDate.now()
+    val thisMonth = today.monthValue
+    val recipes = allRecipes.orEmpty()
+    val recipeOfMonth = RecipePicks.freeOfMonth(recipes, thisMonth)
+    val moreFromSeason = RecipePicks.lockedInSeason(recipes, thisMonth, today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR), 6)
+
+    fun LazyListScope.recipeOfWeekItem() {
+        recipeOfWeek?.let { (p, idea) ->
+            item {
+                Column {
+                    SectionHeader(stringResource(R.string.recipe_of_the_week), p.name to { shell.openProduct(p.slug) })
+                    CardCarousel(listOf(idea)) {
+                        IdeaCard(
+                            kicker = null, title = it.title, text = it.body, image = it.image,
+                            fallbackImage = p.image, fallback = "🍽️", ingredients = it.ingredients,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     fun LazyListScope.discoverTab() {
         if (!recentLoaded && tips.isEmpty()) {
             items(3) { SkeletonBox(cornerRadius = Radius.card, modifier = Modifier.fillMaxWidth().height(150.dp)) }
             return
         }
+        // Without a free recipe this month (not loaded, or none) the tab keeps its old top card.
+        if (recipeOfMonth != null) {
+            item {
+                Column {
+                    SectionHeader(stringResource(R.string.recipe_of_the_month), top = 0.dp)
+                    Box(Modifier.tapCard { openRecipe = recipeOfMonth }) {
+                        RecipeCard(recipeOfMonth, locked = !recipeOfMonth.isFree && !hasFullAccess)
+                        Badge(stringResource(R.string.recipe_free_this_month), modifier = Modifier.padding(Space.s2))
+                    }
+                }
+            }
+        } else recipeOfWeekItem()
         if (justArrived.isNotEmpty()) {
             item {
                 Column {
@@ -227,21 +279,27 @@ fun DiscoverScreen() {
                                     if (count == 1) stringResource(R.string.one_farm) else stringResource(R.string.n_farms_arg, count),
                                     style = role(TextRole.CAPTION), color = FarmsyColors.inkMuted,
                                 )
+                                val n = RecipePicks.count(recipes, item.id)
+                                if (n > 0) {
+                                    Text(
+                                        if (n == 1) stringResource(R.string.one_recipe) else stringResource(R.string.n_recipes_arg, n),
+                                        style = role(TextRole.CAPTION), color = FarmsyColors.inkMuted,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        recipeOfWeek?.let { (p, idea) ->
+        if (moreFromSeason.isNotEmpty()) {
             item {
                 Column {
-                    SectionHeader(stringResource(R.string.recipe_of_the_week), p.name to { shell.openProduct(p.slug) })
-                    CardCarousel(listOf(idea)) {
-                        IdeaCard(
-                            kicker = null, title = it.title, text = it.body, image = it.image,
-                            fallbackImage = p.image, fallback = "🍽️", ingredients = it.ingredients,
-                        )
+                    SectionHeader(stringResource(R.string.more_from_the_season), stringResource(R.string.all_recipes) to { shell.showTab(AppTab.RECIPES) })
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                        moreFromSeason.forEach { r ->
+                            RecipeCard(r, locked = !r.isFree && !hasFullAccess, modifier = Modifier.width(160.dp).tapCard { openRecipe = r })
+                        }
                     }
                 }
             }
@@ -299,9 +357,25 @@ fun DiscoverScreen() {
                 }
             }
         }
+        if (!hasFullAccess && recipes.isNotEmpty()) {
+            val inSeason = recipes.count { it.kind == "dish" && thisMonth in it.months }
+            item {
+                Row(
+                    Modifier.padding(top = Space.s3).fillMaxWidth().glassSurface(CardShape).padding(Space.s4),
+                    horizontalArrangement = Arrangement.spacedBy(Space.s3), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Restaurant, null, tint = FarmsyColors.farmGreen, modifier = Modifier.size(24.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.recipes_for_what_farms_sell_arg, recipes.size), style = role(TextRole.SUBHEADING), color = FarmsyColors.ink)
+                        Text(stringResource(R.string.n_in_season_now_arg, inSeason), style = role(TextRole.CAPTION), color = FarmsyColors.inkMuted)
+                    }
+                    PillButton(stringResource(R.string.see_recipes), PillVariant.SOFT, PillSize.SMALL) { shell.showTab(AppTab.RECIPES) }
+                }
+            }
+        }
         if (recent.isNotEmpty()) {
             item {
-                SectionHeader(stringResource(R.string.from_the_community), stringResource(R.string.see_all) to { shell.showTab(AppTab.COMMUNITY) })
+                SectionHeader(stringResource(R.string.from_the_community), stringResource(R.string.see_all) to { shell.openCommunity() })
             }
             items(recent.take(2), key = { "ping-" + it.id }) { ping ->
                 val farm = farms.pinForOsmId(ping.farmOsmId)
@@ -389,8 +463,8 @@ fun DiscoverScreen() {
                                     modifier = Modifier.padding(bottom = Space.s2),
                                 )
                             }
-                            items((1..12).toList(), key = { "month-$it" }) { m ->
-                                SeasonNode(m, seasonMonth, Seasons.items(m, seasonItems), Seasons.ideas(m, seasonIdeas).size) { openMonth = m }
+                            items(rotatedMonths(seasonMonth), key = { "month-$it" }) { m ->
+                                SeasonNode(m, seasonMonth, m == rotatedMonths(seasonMonth).last(), Seasons.items(m, seasonItems), Seasons.ideas(m, seasonIdeas).size) { openMonth = m }
                             }
                         }
                     }
@@ -400,6 +474,7 @@ fun DiscoverScreen() {
             }
         }
     }
+    openRecipe?.let { RecipeDetailSheet(it, onDismiss = { openRecipe = null }) }
     openMonth?.let { m ->
         ModalBottomSheet(
             onDismissRequest = { openMonth = null },

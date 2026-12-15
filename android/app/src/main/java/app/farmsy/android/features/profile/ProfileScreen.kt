@@ -10,6 +10,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.farmsy.android.core.Access
 import app.farmsy.android.core.NotificationRowState
 import app.farmsy.android.core.PushRegistrar
 import androidx.compose.foundation.background
@@ -45,7 +46,6 @@ import app.farmsy.android.ui.theme.PillButton
 import app.farmsy.android.ui.theme.PillSize
 import app.farmsy.android.ui.theme.PillVariant
 import app.farmsy.android.ui.theme.RowGroup
-import app.farmsy.android.ui.theme.ScreenHeader
 import app.farmsy.android.ui.theme.Space
 import app.farmsy.android.ui.theme.TextRole
 import app.farmsy.android.ui.theme.card
@@ -89,6 +89,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.farmsy.android.BuildConfig
 import app.farmsy.android.LocalRequestAuth
+import app.farmsy.android.features.main.LocalShell
+import androidx.compose.material.icons.outlined.Groups
 import app.farmsy.android.LocalSession
 import app.farmsy.android.R
 import app.farmsy.android.ui.theme.FarmsyColors
@@ -124,12 +126,13 @@ import app.farmsy.android.core.BadgeKind
 import app.farmsy.android.core.Contributions
 import coil.compose.AsyncImage
 
-/// Profile — opened from the Home header (iOS ProfileScreen). Identity,
+/// Profile — the menu drawer's content, opened from the Home header avatar (iOS ProfileScreen). Identity,
 /// membership, what Farmsy knows about you (radius, alerts), preferences, legal,
 /// and the way out.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
+    val shell = LocalShell.current
     val context = LocalContext.current
     val session = LocalSession.current
     val requestAuth = LocalRequestAuth.current
@@ -246,11 +249,19 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
     val initials = session.displayName.split(" ").mapNotNull { it.firstOrNull() }.take(2)
         .joinToString("").uppercase().ifEmpty { "?" }
 
-    Column(Modifier.fillMaxSize().background(FarmsyColors.cream)) {
-        Box(Modifier.padding(top = Space.s2)) {
-            ScreenHeader(stringResource(R.string.profile), compact = true) {
-                IconButton(Icons.Filled.Close, stringResource(R.string.close), small = true, onClick = onClose)
-            }
+    Column(Modifier.fillMaxSize()) {
+        val first = session.displayName.split(" ").firstOrNull()
+        val hour = remember { java.time.LocalTime.now().hour }
+        val hello = stringResource(if (hour < 12) R.string.good_morning else if (hour < 18) R.string.good_afternoon else R.string.good_evening)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Space.s4).padding(top = Space.s2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (isAuthenticated && !first.isNullOrEmpty()) "$hello, $first" else stringResource(R.string.welcome_to_farmsy),
+                style = role(TextRole.HEADING), color = FarmsyColors.ink, modifier = Modifier.weight(1f),
+            )
+            IconButton(Icons.Filled.Close, stringResource(R.string.close), small = true, onClick = onClose)
         }
 
         Column(
@@ -339,9 +350,9 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
                     Icons.Outlined.Notifications, stringResource(R.string.product_alerts),
                     // `access`, the collected profile's flag, not
                     // `session.hasFullAccess` — that one invalidates nothing.
-                    subtitle = if (access) null else stringResource(R.string.farmsy_plus),
+                    subtitle = if (Access.hasTools(access)) null else stringResource(R.string.farmsy_plus),
                 ) {
-                    if (access) open("https://www.farmsy.app/alerts") else onOpenPlus()
+                    if (Access.hasTools(access)) open("https://www.farmsy.app/alerts") else onOpenPlus()
                 }
             }
 
@@ -357,6 +368,7 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
             }
 
             RowGroup(stringResource(R.string.community)) {
+                ListRow(Icons.Outlined.Groups, stringResource(R.string.community)) { shell.openCommunity() }
                 ListRow(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.give_feedback)) { showSurvey = true }
                 // Refer friends, for signed-in users only — a guest has no code to
                 // share. Opens the web invite page rather than duplicating the whole
@@ -537,10 +549,10 @@ private fun ContributionsCard(
             Stat(stats?.badges?.toString() ?: "—", stringResource(R.string.stat_badges), Icons.Filled.EmojiEvents, Modifier.weight(1f))
         }
         HorizontalDivider(color = FarmsyColors.hairline)
-        // Eight badges in four columns: two rows of a fixed height, so the grid
-        // lays out inside the scrolling column without its own scrolling.
+        // Eight badges in three columns (the menu panel is narrow): three rows of a
+        // fixed height, so the grid lays out inside the scrolling column without its own scrolling.
         LazyVerticalGrid(
-            GridCells.Fixed(4), Modifier.fillMaxWidth().height(200.dp), userScrollEnabled = false,
+            GridCells.Fixed(3), Modifier.fillMaxWidth().height(300.dp), userScrollEnabled = false,
             verticalArrangement = Arrangement.spacedBy(Space.s4),
         ) {
             items(BadgeKind.entries) { kind ->
@@ -748,7 +760,7 @@ private fun MembershipSection(profile: app.farmsy.android.core.Profile?) {
                     // Farm details are free now (P0-2). Reuse the Plus paywall's own
                     // planning/alerts line rather than "unlock every farm".
                     Text(
-                        stringResource(R.string.pro_unlock_sub),
+                        stringResource(if (Access.TOOLS_FREE) R.string.recipes_unlock_sub else R.string.pro_unlock_sub),
                         style = geist(14.sp), color = FarmsyColors.inkMuted
                     )
                 }

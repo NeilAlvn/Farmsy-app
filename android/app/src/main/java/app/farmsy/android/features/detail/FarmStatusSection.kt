@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.farmsy.android.LocalSession
 import app.farmsy.android.R
+import app.farmsy.android.core.Access
 import app.farmsy.android.core.AnalyticsValue
 import app.farmsy.android.core.FarmStatus
 import app.farmsy.android.core.FarmStatusApi
@@ -98,7 +99,7 @@ fun FarmStatusSection(osmId: String, sells: String? = null, onNeedsSignIn: () ->
     // plain field read that invalidates nothing, so a membership bought
     // mid-session would leave this row locked.
     val profile by session.profile.collectAsState()
-    val plus = profile?.hasFullAccess == true
+    val plus = Access.hasTools(profile?.hasFullAccess == true)
 
     suspend fun reload() {
         loaded = FarmStatusApi.load(osmId, session.accessToken())

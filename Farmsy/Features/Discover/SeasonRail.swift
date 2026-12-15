@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The year as a vertical rail of twelve months, the current one large and
-/// green, the past dimmed, the future plain. Nothing is locked: a month is a
-/// page you can read any time, which is the point of a calendar.
+/// The next twelve months as a vertical rail, starting at the current one
+/// (large and green), the rest plain. Nothing is locked: a month is a page
+/// you can read any time, which is the point of a calendar.
 ///
 /// The rail is Cropsy's timeline (a straight rail, a circle per node, a
 /// connector that stretches to the row's height), not a winding path: every
@@ -11,7 +11,10 @@ struct SeasonRail: View {
     @Binding var openMonth: Int?
     @State private var seasons = Seasons.shared
 
-    private var months: [Int] { Array(1...12) }
+    private var months: [Int] { Self.rotated(from: seasons.month) }
+
+    /// The twelve months starting at `now`: 12 gives 12, 1, 2 … 11.
+    static func rotated(from now: Int) -> [Int] { (0..<12).map { (now - 1 + $0) % 12 + 1 } }
 
     var body: some View {
         if seasons.loadFailed && !seasons.loaded {
@@ -34,7 +37,7 @@ struct SeasonRail: View {
 
     private func node(_ m: Int) -> some View {
         let now = seasons.month
-        let state: NodeState = m == now ? .current : (m < now ? .past : .future)
+        let state: NodeState = m == now ? .current : .future
         let items = seasons.items(in: m)
         let peak = items.filter { $0.isPeak(month: m) }
         let ideas = seasons.ideas(in: m)
@@ -47,14 +50,14 @@ struct SeasonRail: View {
                 VStack(spacing: 0) {
                     ZStack {
                         Circle()
-                            .fill(state == .current ? Color.vivid : (state == .past ? Color.creamFill : Color.surface))
+                            .fill(state == .current ? Color.vivid : Color.surface)
                             .overlay(Circle().stroke(state == .future ? Color.hairline : Color.clear, lineWidth: 1))
                         Text(monthShort(m))
                             .font(.ui(state == .current ? 15 : 12, .bold))
-                            .foregroundStyle(state == .past ? Color.inkFaint : Color.ink)
+                            .foregroundStyle(Color.ink)
                     }
                     .frame(width: state == .current ? 56 : 44, height: state == .current ? 56 : 44)
-                    if m < 12 {
+                    if m != months.last {
                         Rectangle().fill(Color.hairline).frame(width: 3).frame(maxHeight: .infinity)
                     }
                 }
@@ -62,8 +65,7 @@ struct SeasonRail: View {
 
                 VStack(alignment: .leading, spacing: Space.s2) {
                     HStack(spacing: Space.s2) {
-                        Text(monthName(m)).role(state == .current ? .heading : .subheading,
-                                                 state == .past ? .inkMuted : .ink)
+                        Text(monthName(m)).role(state == .current ? .heading : .subheading)
                         if state == .current {
                             Badge(text: String(localized: "NOW"), fill: .vivid, ink: .ink)
                         }
@@ -78,7 +80,6 @@ struct SeasonRail: View {
                                 ProductImage(slug: item.imageSlug, fallback: item.emoji, size: 40, corner: 10)
                             }
                         }
-                        .opacity(state == .past ? 0.55 : 1)
                     }
                 }
                 .padding(.bottom, Space.s5)
@@ -90,7 +91,7 @@ struct SeasonRail: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private enum NodeState { case past, current, future }
+    private enum NodeState { case current, future }
 
     static func monthName(_ m: Int) -> String {
         let f = DateFormatter()
@@ -114,7 +115,9 @@ struct MonthSheet: View {
     @Environment(LocationManager.self) private var locationManager
     @AppStorage("searchRadiusKm") private var radiusKm = 15.0
     @State private var seasons = Seasons.shared
+    @Environment(SessionStore.self) private var session
     @State private var openProduct: SeasonalItem?
+    @State private var openRecipe: Recipe?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -156,12 +159,29 @@ struct MonthSheet: View {
                         }
                         .padding(.trailing, -Space.s4)
                     }
+                    let cook = RecipesStore.shared.cookThisSeason(month)
+                    if !cook.isEmpty {
+                        SectionHeader(title: String(localized: "Cook this season"))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: Space.s3) {
+                                ForEach(cook) { recipe in
+                                    Button { Haptics.tap(); openRecipe = recipe } label: {
+                                        RecipeCard(recipe: recipe, locked: !recipe.isFree && !session.hasFullAccess, width: 160)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.trailing, Space.s4)
+                        }
+                        .padding(.trailing, -Space.s4)
+                    }
                 }
                 .padding(.horizontal, Space.s4)
                 .padding(.bottom, Space.s8)
             }
         }
         .background(Color.cream.ignoresSafeArea())
+        .recipeSheet($openRecipe)
         .sheet(item: $openProduct) { item in
             ProductSheet(slug: item.slug, fallbackLabel: item.label, fallbackEmoji: item.emoji)
                 .presentationDetents([.large])

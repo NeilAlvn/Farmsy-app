@@ -83,6 +83,8 @@ final class SessionStore {
         #endif
         return profile?.hasFullAccess ?? false
     }
+    /// Routes, alerts and live availability. Recipes still use `hasFullAccess`.
+    var hasTools: Bool { Access.hasTools(member: hasFullAccess) }
     var email: String {
         #if DEBUG
         if isDemoSession { return "preview@farmsy.app" }

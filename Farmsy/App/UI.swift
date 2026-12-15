@@ -10,34 +10,65 @@ import SwiftUI
 /// accessibility). Active = ink + filled symbol, inactive = muted + outline.
 struct FloatingTabBar: View {
     @Binding var selected: AppTab
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Tab under the finger while it is down. A GestureState, so a gesture the
+    /// system cancels still resets it.
+    @GestureState private var hover: AppTab?
+
+    private let tabs = AppTab.allCases
+    private let slot = CGSize(width: 56, height: 44)
+
+    private func tab(atX x: CGFloat) -> AppTab {
+        tabs[SegmentMath.index(atX: x, width: slot.width * CGFloat(tabs.count), count: tabs.count)]
+    }
 
     var body: some View {
+        let lensAt = hover ?? selected
+        let grown = hover != nil && !reduceMotion
+        let spring: Animation? = reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)
         HStack(spacing: 0) {
-            ForEach(AppTab.allCases) { tab in
+            ForEach(tabs) { tab in
                 let on = tab == selected
-                Button {
-                    if !on { Haptics.tap() }
-                    selected = tab
-                } label: {
-                    Image(on ? tab.filledIcon : tab.icon)
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 26, height: 26)
-                        .foregroundStyle(on ? Color.ink : Color.inkMuted)
-                        .frame(width: 56, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(on ? .isSelected : [])
+                Image(on ? tab.filledIcon : tab.icon)
+                    .renderingMode(.template).resizable().scaledToFit()
+                    .frame(width: 26, height: 26)
+                    .foregroundStyle(on || tab == hover ? Color.ink : Color.inkMuted)
+                    .scaleEffect(tab == hover && !reduceMotion ? 1.2 : 1)
+                    .frame(width: slot.width, height: slot.height)
+                    .accessibilityElement()
+                    .accessibilityLabel(tab.title)
+                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { choose(tab) }
             }
         }
+        .background(alignment: .leading) {
+            // The lens: one tab wide, a bit taller than the slot. It grows while pressed.
+            // Solid creamFill (not white) so it stays visible on the Reduce Transparency pill.
+            Capsule()
+                .fill(Color.creamFill.opacity(0.9))
+                .frame(width: slot.width, height: slot.height + (grown ? 8 : 0))
+                .glassSurface(Capsule())
+                .scaleEffect(grown ? 1.08 : 1)
+                .offset(x: CGFloat(tabs.firstIndex(of: lensAt) ?? 0) * slot.width)
+                .shadow(color: Color.ink.opacity(grown ? 0.12 : 0), radius: 8, y: 4)
+        }
+        // Also covers tab changes made by other screens (e.g. openFarm -> .map).
+        .animation(spring, value: lensAt)
+        .animation(spring, value: grown)
+        .contentShape(Capsule())
+        .gesture(DragGesture(minimumDistance: 0)
+            .updating($hover) { g, state, _ in state = tab(atX: g.location.x) }
+            .onEnded { g in choose(tab(atX: g.location.x)) })
+        .onChange(of: hover) { old, new in if old != nil, new != nil { Haptics.tap() } }
         .padding(.horizontal, Space.s3)
         .frame(height: TabBarInset.height)
-        .background(Color.surface, in: Capsule())
-        .overlay(Capsule().stroke(Color.hairline, lineWidth: 1))
+        .glassSurface(Capsule())
         .shadow(color: Color.ink.opacity(0.10), radius: 12, y: 8)
+    }
+
+    private func choose(_ tab: AppTab) {
+        if tab != selected { Haptics.tap() }
+        selected = tab
     }
 }
 
