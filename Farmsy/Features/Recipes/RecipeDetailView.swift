@@ -64,9 +64,9 @@ struct RecipeDetailView: View {
 
     @ViewBuilder private var content: some View {
         if let d = detail {
+            Text(text(d.intro)).role(.body)
+            ingredients(d)
             if let body = d.body {
-                Text(text(d.intro)).role(.body)
-                ingredients(d)
                 section(String(localized: "Method")) {
                     ForEach(Array(body.steps.enumerated()), id: \.offset) { i, step in
                         HStack(alignment: .firstTextBaseline, spacing: Space.s3) {
@@ -85,7 +85,6 @@ struct RecipeDetailView: View {
                         .padding(Space.s4).background(Color.creamFill, in: RoundedRectangle(cornerRadius: Radius.tile))
                 }
             } else {
-                ingredients(d)
                 lockPanel
             }
         } else if failed {

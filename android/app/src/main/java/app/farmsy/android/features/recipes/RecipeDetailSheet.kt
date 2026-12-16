@@ -133,7 +133,7 @@ private fun RecipeDetailContent(
             when {
                 detail != null -> {
                     val body = detail.body
-                    if (body != null) Text(text(detail.intro), style = role(TextRole.BODY), color = FarmsyColors.ink)
+                    Text(text(detail.intro), style = role(TextRole.BODY), color = FarmsyColors.ink)
                     Section(stringResource(R.string.recipe_ingredients)) {
                         detail.ingredients.forEach { ing ->
                             Text(listOfNotNull(ing.amount, text(ing.label)).joinToString(" "), style = role(TextRole.BODY), color = FarmsyColors.ink)
