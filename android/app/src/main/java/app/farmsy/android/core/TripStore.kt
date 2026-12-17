@@ -302,6 +302,7 @@ class TripStore(context: Context, private val scope: CoroutineScope) {
                 AnalyticsEvent.SHOPPING_ITEM_ADDED,
                 mapOf(AnalyticsProp.ITEM to reported, AnalyticsProp.SOURCE to source.key),
             )
+            ProductInterest.bump(listOf(id), ProductInterest.Kind.list)
         }
         persistWanted()
     }
