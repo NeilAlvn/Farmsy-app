@@ -329,6 +329,7 @@ final class TripStore {
             let reported = id.hasPrefix(ShoppingItem.customPrefix) ? "custom" : id
             Observability.capture(.shoppingItemAdded,
                                   [AnalyticsProp.item: reported, AnalyticsProp.source: source.rawValue])
+            ProductInterest.bump([id], kind: .list)
         }
         persistWanted()
     }
