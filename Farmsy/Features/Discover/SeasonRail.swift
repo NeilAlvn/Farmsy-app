@@ -289,7 +289,7 @@ struct IdeaCard: View {
                         // list — otherwise the tab changes behind the sheet and the
                         // tap reads as doing nothing.
                         dismiss()
-                        shell.showTab(.shopping)
+                        shell.openShoppingList()
                         return
                     }
                     for id in listIds where !trip.wantedProducts.contains(id) { trip.toggleProduct(id, source: .discover) }

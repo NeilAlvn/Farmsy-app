@@ -202,7 +202,7 @@ struct HomeScreen: View {
     @ViewBuilder
     private var availableSection: some View {
         SectionHeader(title: String(localized: "Available near you"),
-                      action: (String(localized: "Shopping"), { shell.showTab(.shopping) }))
+                      action: (String(localized: "Shopping"), { shell.openShoppingList() }))
         if location == nil {
             locationCard
         } else if !nearbyReady {

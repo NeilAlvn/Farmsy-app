@@ -62,6 +62,8 @@ enum AnalyticsEvent: String, CaseIterable {
     case menuOpened = "menu_opened"
     /// A recipe detail opened. `locked` says whether the method was hidden.
     case recipeViewed = "recipe_viewed"
+    /// Something on the Season tab was tapped: `product` (product or recipe slug) and `block`.
+    case seasonItemTapped = "season_item_tapped"
 }
 
 /// Property keys.
@@ -90,6 +92,9 @@ enum AnalyticsProp {
     /// `recipe_viewed`: the recipe slug, and whether the method was locked.
     static let recipe = "recipe"
     static let locked = "locked"
+    /// `season_item_tapped`: the slug, and which block of the Season tab.
+    static let product = "product"
+    static let block = "block"
     // On every event, added by Observability.capture.
     static let isMember = "is_member"
     static let platform = "platform"

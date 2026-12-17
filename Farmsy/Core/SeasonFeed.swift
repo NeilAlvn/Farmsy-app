@@ -35,10 +35,12 @@ struct SeasonFeed: Decodable, Sendable {
         let news = seasons.filter { $0.months.count < 12 }
         let prev = month == 1 ? 12 : month - 1, next = month == 12 ? 1 : month + 1
         let peak = news.filter { $0.peak.contains(month) }.sorted { $0.slug < $1.slug }
-        let rotated = peak.isEmpty ? [] : (0..<min(5, peak.count)).map { peak[(week + $0) % peak.count] }
         let cook = recipes.filter { $0.months.contains(month) }
             .sorted { $0.isFree != $1.isFree ? $0.isFree : ($0.title["nl"] ?? "") < ($1.title["nl"] ?? "") }
         let hero = peak.isEmpty ? nil : peak[week % peak.count]
+        // Without the hero, or the list would open with it.
+        let rest = peak.filter { $0.slug != hero?.slug }
+        let rotated = rest.isEmpty ? [] : (0..<min(5, rest.count)).map { rest[(week + $0) % rest.count] }
         return SeasonFeed(
             week: week, month: month,
             hero: hero.map { h in SeasonHero(item: h, recipe: cook.first { $0.productIds.contains(h.slug) }?.slug) },

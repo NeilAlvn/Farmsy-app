@@ -35,7 +35,7 @@ struct SeasonFeedTests {
         #expect(feed.arriving.map(\.slug) == ["b"])
         #expect(feed.leaving.map(\.slug) == ["a"])
         #expect(feed.trending.source == "season")
-        #expect(feed.trending.items.map(\.slug).sorted() == ["a", "b"])
+        #expect(feed.trending.items.map(\.slug) == ["b"])  // the hero is left out
     }
 
     @Test func customListItemsAreNotCounted() {
