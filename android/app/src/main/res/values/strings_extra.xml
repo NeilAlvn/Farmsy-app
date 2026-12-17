@@ -365,4 +365,14 @@
     <string name="recipes_for_what_farms_sell_arg">%1$d recipes for what the farms sell</string>
     <string name="n_in_season_now_arg">%1$d in season now</string>
     <string name="recipes_search">Search recipes or products</string>
+    <!-- Season tab -->
+    <string name="season">Season</string>
+    <string name="season_just_in">Just in</string>
+    <string name="season_nearly_over">Nearly over</string>
+    <string name="season_most_viewed">Most viewed this week</string>
+    <string name="season_cook">Cook with what\'s in season</string>
+    <string name="season_at_farms">At farms near you</string>
+    <string name="season_recipe">Recipe</string>
+    <string name="season_week">Week %1$d · %2$s</string>
+    <string name="season_load_failed">Couldn\'t load this page.</string>
 </resources>

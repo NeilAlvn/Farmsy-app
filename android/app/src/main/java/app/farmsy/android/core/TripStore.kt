@@ -221,6 +221,8 @@ class TripStore(context: Context, private val scope: CoroutineScope) {
     /// that match it are served. Lives with the draft because it is how the
     /// draft gets filled.
     private val _wantedProducts = MutableStateFlow<List<String>>(emptyList())
+    /** Set by `ShellActions.openShoppingList`; the trip planner opens its list on first show and clears it. */
+    var openListOnAppear = false
     val wantedProducts: StateFlow<List<String>> = _wantedProducts.asStateFlow()
 
     var editingTripId: String? = null

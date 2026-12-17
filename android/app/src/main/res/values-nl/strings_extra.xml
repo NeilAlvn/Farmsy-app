@@ -363,4 +363,14 @@
     <string name="recipes_for_what_farms_sell_arg">%1$d recepten voor wat de boeren verkopen</string>
     <string name="n_in_season_now_arg">%1$d nu in het seizoen</string>
     <string name="recipes_search">Zoek recepten of producten</string>
+    <!-- Season tab -->
+    <string name="season">Seizoen</string>
+    <string name="season_just_in">Net binnen</string>
+    <string name="season_nearly_over">Bijna voorbij</string>
+    <string name="season_most_viewed">Veel bekeken deze week</string>
+    <string name="season_cook">Koken met wat er nu is</string>
+    <string name="season_at_farms">Bij boeren in de buurt</string>
+    <string name="season_recipe">Recept</string>
+    <string name="season_week">Week %1$d · %2$s</string>
+    <string name="season_load_failed">Deze pagina kon niet laden.</string>
 </resources>
