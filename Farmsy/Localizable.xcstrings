@@ -3692,6 +3692,28 @@
         }
       }
     },
+    "Confirmed open today · %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vandaag bevestigd open · %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute bestätigt geöffnet · %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmé ouvert aujourd'hui · %lld"
+          }
+        }
+      }
+    },
     "Confirmed open today, by people who were just there": {
       "localizations": {
         "de": {
@@ -18824,6 +18846,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bekijk recepten"
+          }
+        }
+      }
+    },
+    "Search recipes or products": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoek recepten of producten"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezepte oder Produkte suchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher des recettes ou des produits"
           }
         }
       }
