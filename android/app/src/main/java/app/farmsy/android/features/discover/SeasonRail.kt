@@ -289,7 +289,7 @@ fun IdeaCard(
                 if (onList) {
                     // showTab closes whatever sheet this card is inside, so the
                     // shopping list is actually visible rather than behind it.
-                    shell.showTab(AppTab.SHOPPING)
+                    shell.openShoppingList()
                 } else {
                     listIds.filter { it !in wanted }.forEach { trip.toggleProduct(it, AnalyticsValue.ListSource.DISCOVER) }
                     added = true

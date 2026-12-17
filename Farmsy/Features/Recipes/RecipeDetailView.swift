@@ -135,6 +135,7 @@ struct RecipeDetailView: View {
         viewed = true
         Observability.capture(.recipeViewed, [AnalyticsProp.recipe: recipe.slug,
                                               AnalyticsProp.locked: String(detail?.body == nil)])
+        ProductInterest.bump(recipe.productIds, kind: .recipe)
     }
 }
 

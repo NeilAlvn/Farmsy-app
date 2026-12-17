@@ -285,6 +285,9 @@ final class TripStore {
     /// that match it are served. Lives with the draft because it is how the
     /// draft gets filled.
     private(set) var wantedProducts: [String] = []
+    /// Set by `ShellActions.openShoppingList`; the trip planner opens its list
+    /// sheet on appear and clears it.
+    var openListOnAppear = false
 
     private let stopsKey = "dlb_pending_trip"
     private let wantedKey = "dlb_shopping_list"
@@ -329,6 +332,7 @@ final class TripStore {
             let reported = id.hasPrefix(ShoppingItem.customPrefix) ? "custom" : id
             Observability.capture(.shoppingItemAdded,
                                   [AnalyticsProp.item: reported, AnalyticsProp.source: source.rawValue])
+            ProductInterest.bump([id], kind: .list)
         }
         persistWanted()
     }
