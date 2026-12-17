@@ -45,6 +45,7 @@ import app.farmsy.android.ui.theme.Chip
 import app.farmsy.android.ui.theme.EmptyState
 import app.farmsy.android.ui.theme.FarmsyColors
 import app.farmsy.android.ui.theme.ScreenHeader
+import app.farmsy.android.ui.theme.SearchField
 import app.farmsy.android.ui.theme.Space
 import app.farmsy.android.ui.theme.StretchySegmentedControl
 import app.farmsy.android.ui.theme.TabBarInset
@@ -62,6 +63,7 @@ fun RecipesScreen() {
     val scope = rememberCoroutineScope()
     var filter by remember { mutableStateOf(RecipeFilter()) }
     var selected by remember { mutableStateOf<Recipe?>(null) }
+    val searching = filter.query.isNotBlank()
     val month = remember { Calendar.getInstance().get(Calendar.MONTH) + 1 }
     val tap = rememberTapHaptic()
 
@@ -87,11 +89,14 @@ fun RecipesScreen() {
                     val p = m.measure(c.copy(maxWidth = c.maxWidth + 2 * pad))
                     layout(c.maxWidth, p.height) { p.place(-pad, 0) }
                 }) { ScreenHeader(stringResource(R.string.recipes)) }
-                StretchySegmentedControl(RecipeSegment.entries, filter.segment, { filter = filter.copy(segment = it) }) { segmentTitle(it) }
+                SearchField(filter.query, { filter = filter.copy(query = it) }, stringResource(R.string.recipes_search))
+                if (!searching) {
+                    StretchySegmentedControl(RecipeSegment.entries, filter.segment, { filter = filter.copy(segment = it) }) { segmentTitle(it) }
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                     item { Chip(stringResource(R.string.recipes_vegetarian), selected = filter.vegetarian) { filter = filter.copy(vegetarian = !filter.vegetarian) } }
                     item { Chip(stringResource(R.string.recipes_under_30), selected = filter.quick) { filter = filter.copy(quick = !filter.quick) } }
-                    if (filter.showsCourses) {
+                    if (filter.showsCourses && !searching) {
                         items(RecipeFilter.COURSES) { c ->
                             Chip(courseTitle(c), selected = filter.course == c) {
                                 filter = filter.copy(course = if (filter.course == c) null else c)
@@ -115,7 +120,7 @@ fun RecipesScreen() {
                 EmptyState(Icons.Outlined.Restaurant, stringResource(R.string.recipes_empty_title), stringResource(R.string.recipes_empty_text))
             }
             else -> {
-                if (filter.segment == RecipeSegment.IN_SEASON && freeOfMonth != null) item(span = { full }) {
+                if (!searching && filter.segment == RecipeSegment.IN_SEASON && freeOfMonth != null) item(span = { full }) {
                     Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
                         Badge(stringResource(R.string.recipe_free_this_month))
                         RecipeCard(freeOfMonth, false, Modifier.tapTarget { tap(); selected = freeOfMonth })

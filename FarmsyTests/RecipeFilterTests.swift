@@ -88,4 +88,20 @@ struct RecipeFilterTests {
         x.imagePath = nil
         #expect(x.imageURL == nil)
     }
+
+    @Test("search spans every segment, matches title or product, keeps the chips")
+    func search() {
+        let list = Self.all + [Self.r("hutspot", .dish, months: [1], products: ["wortel"])]
+        let f = RecipeFilter(segment: .storage, course: "soup", query: " KOOL ")
+        #expect(f.apply(list, month: 12).map(\.slug) == ["kool-bewaren"])
+        #expect(RecipeFilter(query: "wortel").apply(list, month: 12).map(\.slug) == ["hutspot"])
+        #expect(RecipeFilter(vegetarian: true, query: "a").apply(list, month: 12).map(\.slug) == ["aardbei-salade"])
+    }
+
+    @Test func thumbURLSwapsFullForCard() {
+        var x = Self.r("x", .dish); x.imagePath = "recipe-images/full/x.webp"
+        #expect(x.thumbURL?.absoluteString.hasSuffix("/recipe-images/card/x.webp") == true)
+        x.imagePath = "recipe-images/a.jpg"
+        #expect(x.thumbURL == x.imageURL)
+    }
 }

@@ -33,6 +33,9 @@ struct FarmsyApp: App {
         }
         #endif
         Observability.start()
+        // AsyncImage goes through URLSession.shared; the default cache is too
+        // small to keep recipe and product photos, so each scroll refetched them.
+        URLCache.shared = URLCache(memoryCapacity: 50 << 20, diskCapacity: 200 << 20)
         PurchaseStore.configure()
         // Warm the store prices now so the paywall has them in hand when a
         // locked farm is opened, instead of paying the round-trip on screen.

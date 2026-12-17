@@ -37,6 +37,10 @@ data class Recipe(
         if (it.startsWith("http")) it else "${Backend.SUPABASE_URL}/storage/v1/object/public/$it"
     }
 
+    /** Card-size photo (480×360) next to the 1200×900 one: `/full/` becomes `/card/`. */
+    val thumbUrl: String? get() = imagePath?.takeIf { "/full/" in it }
+        ?.let { copy(imagePath = it.replace("/full/", "/card/")).imageUrl } ?: imageUrl
+
     fun title(lang: String): String = title[lang] ?: title["nl"] ?: slug
 }
 
@@ -47,20 +51,30 @@ data class RecipeFilter(
     val vegetarian: Boolean = false,
     val quick: Boolean = false,
     val course: String? = null,
+    /** Free text from the search field: searches every recipe, segment and course step aside. */
+    val query: String = "",
 ) {
     val showsCourses get() = segment == RecipeSegment.IN_SEASON || segment == RecipeSegment.DISHES
 
-    fun apply(all: List<Recipe>, month: Int): List<Recipe> = all.filter { r ->
-        val kindOk = when (segment) {
-            RecipeSegment.IN_SEASON -> r.kind == "dish" && month in r.months
-            RecipeSegment.DISHES -> r.kind == "dish"
-            RecipeSegment.PRESERVES -> r.kind == "preserve"
-            RecipeSegment.STORAGE -> r.kind == "storage"
-        }
-        kindOk &&
+    fun apply(all: List<Recipe>, month: Int): List<Recipe> {
+        val q = ProductMatch.fold(query.trim())
+        if (q.isNotEmpty()) return all.filter { r ->
             (!vegetarian || r.vegetarian) &&
-            (!quick || (r.minutes ?: Int.MAX_VALUE) < 30) &&
-            (!showsCourses || course == null || r.course == course)
+                (!quick || (r.minutes ?: Int.MAX_VALUE) < 30) &&
+                (r.title.values.any { q in ProductMatch.fold(it) } || r.productIds.any { q in ProductMatch.fold(it) })
+        }
+        return all.filter { r ->
+            val kindOk = when (segment) {
+                RecipeSegment.IN_SEASON -> r.kind == "dish" && month in r.months
+                RecipeSegment.DISHES -> r.kind == "dish"
+                RecipeSegment.PRESERVES -> r.kind == "preserve"
+                RecipeSegment.STORAGE -> r.kind == "storage"
+            }
+            kindOk &&
+                (!vegetarian || r.vegetarian) &&
+                (!quick || (r.minutes ?: Int.MAX_VALUE) < 30) &&
+                (!showsCourses || course == null || r.course == course)
+        }
     }
 
     companion object {

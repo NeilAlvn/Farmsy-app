@@ -87,4 +87,18 @@ class RecipeFilterTest {
             x.copy(imagePath = "recipe-images/a.jpg").imageUrl)
         assertNull(x.imageUrl)
     }
+
+    @Test fun `search spans every segment, matches title or product, keeps the chips`() {
+        val list = all + r("hutspot", "dish", months = listOf(1), products = listOf("wortel"))
+        assertEquals(listOf("kool-bewaren"), RecipeFilter(RecipeSegment.STORAGE, course = "soup", query = " KOOL ").apply(list, 12).map { it.slug })
+        assertEquals(listOf("hutspot"), RecipeFilter(query = "wortel").apply(list, 12).map { it.slug })
+        assertEquals(listOf("aardbei-salade"), RecipeFilter(vegetarian = true, query = "a").apply(list, 12).map { it.slug })
+    }
+
+    @Test fun `thumb url swaps full for card`() {
+        val x = r("x", "dish").copy(imagePath = "recipe-images/full/x.webp")
+        assertTrue(x.thumbUrl!!.endsWith("/recipe-images/card/x.webp"))
+        val y = r("y", "dish").copy(imagePath = "recipe-images/a.jpg")
+        assertEquals(y.imageUrl, y.thumbUrl)
+    }
 }

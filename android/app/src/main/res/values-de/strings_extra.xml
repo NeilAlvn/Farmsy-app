@@ -362,4 +362,5 @@
     <string name="n_recipes_arg">%1$d Rezepte</string>
     <string name="recipes_for_what_farms_sell_arg">%1$d Rezepte für das, was die Höfe verkaufen</string>
     <string name="n_in_season_now_arg">%1$d jetzt in Saison</string>
+    <string name="recipes_search">Rezepte oder Produkte suchen</string>
 </resources>
