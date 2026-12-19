@@ -214,9 +214,7 @@ struct ProfileScreen: View {
 
     private var greeting: String {
         let first = session.displayName.split(separator: " ").first.map(String.init)
-        let hour = Calendar.current.component(.hour, from: .now)
-        let hello = hour < 12 ? String(localized: "Good morning")
-            : hour < 18 ? String(localized: "Good afternoon") : String(localized: "Good evening")
+        let hello = Greeting.hello()
         guard session.isAuthenticated, let first else { return String(localized: "Welcome to Farmsy") }
         return "\(hello), \(first)"
     }

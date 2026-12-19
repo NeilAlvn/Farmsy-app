@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import app.farmsy.android.core.SearchRadius
+import app.farmsy.android.features.home.greetingRes
 import app.farmsy.android.features.survey.SurveyMode
 import app.farmsy.android.features.survey.SurveyScreen
 import app.farmsy.android.ui.theme.Badge
@@ -252,7 +253,7 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         val first = session.displayName.split(" ").firstOrNull()
         val hour = remember { java.time.LocalTime.now().hour }
-        val hello = stringResource(if (hour < 12) R.string.good_morning else if (hour < 18) R.string.good_afternoon else R.string.good_evening)
+        val hello = stringResource(greetingRes(hour))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Space.s4).padding(top = Space.s2),
             verticalAlignment = Alignment.CenterVertically,

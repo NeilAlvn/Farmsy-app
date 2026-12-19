@@ -124,6 +124,14 @@ fun rememberLocationRequest(): () -> Unit {
     }
 }
 
+/// Good morning / afternoon / evening for an hour of the day. Home and the menu
+/// both greet with this, so they never disagree; the small hours count as evening.
+fun greetingRes(hour: Int): Int = when (hour) {
+    in 5..11 -> R.string.good_morning
+    in 12..17 -> R.string.good_afternoon
+    else -> R.string.good_evening
+}
+
 /// Home — "what should I know today?" Personal, not a directory: what is
 /// available near you, the farms you follow, and what Plus would tell you.
 /// Profile lives behind the person button in the header.
@@ -189,9 +197,7 @@ fun HomeScreen() {
 
     val greeting = run {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val base = stringResource(
-            when (hour) { in 5..11 -> R.string.good_morning; in 12..17 -> R.string.good_afternoon; else -> R.string.good_evening }
-        )
+        val base = stringResource(greetingRes(hour))
         val name = profile?.firstName?.trim().orEmpty()
         if (name.isEmpty()) base else "$base, $name"
     }

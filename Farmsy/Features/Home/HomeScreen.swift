@@ -1,6 +1,18 @@
 import SwiftUI
 import CoreLocation
 
+/// Good morning / afternoon / evening for the time of day. Home and the menu
+/// both greet with this, so they never disagree; the small hours count as evening.
+enum Greeting {
+    static func hello(at date: Date = .now) -> String {
+        switch Calendar.current.component(.hour, from: date) {
+        case 5..<12: return String(localized: "Good morning")
+        case 12..<18: return String(localized: "Good afternoon")
+        default: return String(localized: "Good evening")
+        }
+    }
+}
+
 /// Home — "what should I know today?" Personal, not a directory: what is
 /// available near you, the farms you follow, and what Plus would tell you.
 /// Profile lives behind the person button in the header.
@@ -26,13 +38,8 @@ struct HomeScreen: View {
     private var location: CLLocation? { locationManager.location }
 
     private var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
         let name = session.profile?.firstName?.trimmingCharacters(in: .whitespaces) ?? ""
-        let base = switch hour {
-        case 5..<12: String(localized: "Good morning")
-        case 12..<18: String(localized: "Good afternoon")
-        default: String(localized: "Good evening")
-        }
+        let base = Greeting.hello()
         return name.isEmpty ? base : "\(base), \(name)"
     }
 
