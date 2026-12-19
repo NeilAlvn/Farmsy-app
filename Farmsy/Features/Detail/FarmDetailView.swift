@@ -360,9 +360,13 @@ struct FarmDetailView: View {
             .fill(Color(hex: 0xF3F4F6))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(
-                AsyncImage(url: URL(string: url)) { phase in
-                    if case .success(let img) = phase { img.resizable().scaledToFill() }
-                    else { SkeletonBox(cornerRadius: radius) }
+                RemotePhoto(url: URL(string: url)) { img in
+                    img.resizable().scaledToFill()
+                } loading: {
+                    SkeletonBox(cornerRadius: radius)
+                } failed: {
+                    // Not the skeleton: a photo that won't load must not look like one on its way.
+                    Image(systemName: "photo").font(.system(size: 20)).foregroundStyle(Color.inkFaint)
                 }
             )
             .overlay {
