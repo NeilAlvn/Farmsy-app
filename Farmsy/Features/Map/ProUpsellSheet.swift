@@ -43,6 +43,10 @@ struct ProUpsellSheet: View {
         (String(localized: "Who has your shopping list"), false),
         (String(localized: "The best route past your stops"), false),
         (String(localized: "A heads-up when it's fresh in"), false),
+        // Release locks the method on a recipe too (RecipeDetailView), so the
+        // table has to say so — "Unlock all recipes" used to open a sheet that
+        // never mentioned recipes (#102).
+        (String(localized: "All recipes, preserving and storing"), false),
     ]
 
     /// Poll the profile after a purchase — the grant lands a few seconds after the
