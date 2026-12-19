@@ -243,6 +243,10 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
         stringResource(R.string.pro2_row_list) to false,
         stringResource(R.string.pro2_row_route) to false,
         stringResource(R.string.pro2_row_alerts) to false,
+        // Release locks the method on a recipe too (RecipeDetailScreen), so the
+        // table has to say so — "Unlock all recipes" used to open a sheet that
+        // never mentioned recipes (#102).
+        stringResource(R.string.pro3_row_recipes) to false,
     )
     val productsUnavailable = didLoadOffering && yearlyPkg == null
     var choice by remember { mutableStateOf(PlanChoice.YEARLY) }
