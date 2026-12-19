@@ -62,9 +62,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -436,6 +438,20 @@ private fun RowScope.PlanCard(
     val on = c == choice
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(16.dp)
+    val priceStyle = geist(if (c == PlanChoice.YEARLY) 22.sp else 19.sp, FontWeight.SemiBold)
+    val detailStyle = geist(12.sp)
+    // The Row sizes the cards with IntrinsicSize.Min, and FitText is a
+    // BoxWithConstraints, which throws when asked its intrinsic height: the sheet
+    // crashed the app on every open. A fixed one-line height answers for it.
+    // Measured, not hard-coded, so it follows the font scale.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val priceHeight = remember(priceStyle, density) {
+        with(density) { measurer.measure("0", style = priceStyle, maxLines = 1).size.height.toDp() }
+    }
+    val detailHeight = remember(detailStyle, density) {
+        with(density) { measurer.measure("0", style = detailStyle, maxLines = 1).size.height.toDp() }
+    }
     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.padding(top = if (badge != null) 11.dp else 0.dp).fillMaxSize().clip(shape)
@@ -451,11 +467,13 @@ private fun RowScope.PlanCard(
         ) {
             Text(title, style = geist(14.sp, if (on) FontWeight.SemiBold else FontWeight.Medium),
                 color = if (on) FarmsyColors.farmGreen else FarmsyColors.ink)
-            FitText(price, style = geist(if (c == PlanChoice.YEARLY) 22.sp else 19.sp, FontWeight.SemiBold),
-                color = FarmsyColors.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // No fillMaxWidth: FitText's Text wraps its own width, so textAlign can't
+            // centre it in a full-width box. The Column centres it instead.
+            FitText(price, style = priceStyle,
+                color = FarmsyColors.ink, textAlign = TextAlign.Center, modifier = Modifier.height(priceHeight))
             detail?.let {
-                FitText(it, style = geist(12.sp), color = if (on) FarmsyColors.farmGreenMap else FarmsyColors.inkMuted,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                FitText(it, style = detailStyle, color = if (on) FarmsyColors.farmGreenMap else FarmsyColors.inkMuted,
+                    textAlign = TextAlign.Center, modifier = Modifier.height(detailHeight))
             }
         }
         badge?.let {
