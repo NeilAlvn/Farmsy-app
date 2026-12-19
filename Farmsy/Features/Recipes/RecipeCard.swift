@@ -30,7 +30,8 @@ struct RecipeCard: View {
     }
 }
 
-/// 4:3 photo with the placeholder tile as empty and failure state.
+/// 4:3 photo: a shimmer while it loads (and retries), the placeholder tile
+/// when there is no photo or it would not load.
 struct RecipeImage: View {
     let url: URL?
     var radius: CGFloat = Radius.tile
@@ -39,12 +40,12 @@ struct RecipeImage: View {
         Color.creamFill
             .aspectRatio(4 / 3, contentMode: .fit)
             .overlay {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        Image(systemName: "fork.knife").font(.system(size: 28)).foregroundStyle(Color.inkFaint)
-                    }
+                RemotePhoto(url: url) { image in
+                    image.resizable().scaledToFill()
+                } loading: {
+                    SkeletonBox(cornerRadius: 0)
+                } failed: {
+                    Image(systemName: "fork.knife").font(.system(size: 28)).foregroundStyle(Color.inkFaint)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: radius))
