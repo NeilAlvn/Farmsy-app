@@ -89,7 +89,9 @@ object RecipesStore {
         if (_all.value != null) return
         _failed.value = false
         try {
-            // Server caps a select at 1000 rows (max_rows), so page until a short page.
+            // Server caps a select at 1000 rows (max_rows), so page until an empty
+            // page. Not a short one: a lower cap would make the first page look
+            // like the last and silently cut the list.
             val rows = mutableListOf<Recipe>()
             while (true) {
                 val from = rows.size.toLong()
@@ -99,8 +101,8 @@ object RecipesStore {
                         range(from, from + PAGE - 1)
                     }
                     .decodeList<Recipe>()
+                if (page.isEmpty()) break
                 rows += page
-                if (page.size < PAGE) break
             }
             _all.value = rows
         } catch (e: CancellationException) {

@@ -105,7 +105,9 @@ final class RecipesStore {
         guard !loaded else { return }
         failed = false
         do {
-            // Server caps a select at 1000 rows (max_rows), so page until a short page.
+            // Server caps a select at 1000 rows (max_rows), so page until an empty
+            // page. Not a short one: a lower cap would make the first page look
+            // like the last and silently cut the list.
             let pageSize = 1000
             var rows: [Recipe] = []
             while true {
@@ -114,8 +116,8 @@ final class RecipesStore {
                     .order("slug")
                     .range(from: rows.count, to: rows.count + pageSize - 1)
                     .execute().value
+                if page.isEmpty { break }
                 rows += page
-                if page.count < pageSize { break }
             }
             all = rows
             loaded = true
