@@ -19135,6 +19135,174 @@
           }
         }
       }
+    },
+    "%@ per week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ pro Woche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%@ per week"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ par semaine"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per week"
+          }
+        }
+      }
+    },
+    "Best value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bester Preis"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Best value"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Meilleure offre"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste deal"
+          }
+        }
+      }
+    },
+    "View all plans": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alle Optionen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "View all plans"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Toutes les options"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle opties"
+          }
+        }
+      }
+    },
+    "No commitment, cancel anytime": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keine Verpflichtung, jederzeit kündbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "No commitment, cancel anytime"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sans engagement, résiliable à tout moment"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen verplichting, altijd opzegbaar"
+          }
+        }
+      }
+    },
+    "Skip the trial – pay less": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Test überspringen – weniger zahlen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Skip the trial – pay less"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Passer l’essai – payer moins"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sla de proefperiode over – betaal minder"
+          }
+        }
+      }
+    },
+    "%@ / year, no free trial": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ / Jahr, ohne Testphase"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%@ / year, no free trial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ / an, sans essai gratuit"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / jaar, zonder proefperiode"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

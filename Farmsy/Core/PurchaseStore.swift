@@ -24,6 +24,10 @@ final class PurchaseStore {
     /// customer's money and then have the webhook write rejected.
     static let yearlyProductId = "farmsy_membership_yearly"
     static let lifetimeProductId = "farmsy_membership_lifetime"
+    /// Yearly without the free trial, cheaper. Only offered when the offering
+    /// carries it (App Store Connect + RevenueCat); until then the paywall hides
+    /// the "skip the trial" button. The server must map it to plan 'yearly'.
+    static let yearlyNoTrialProductId = "farmsy_membership_yearly_notrial"
 
     private(set) var offering: Offering?
     private(set) var isPurchasing = false
@@ -48,6 +52,9 @@ final class PurchaseStore {
     var yearlyPackage: Package? {
         offering?.availablePackages.first { $0.storeProduct.productIdentifier == Self.yearlyProductId }
             ?? offering?.annual
+    }
+    var yearlyNoTrialPackage: Package? {
+        offering?.availablePackages.first { $0.storeProduct.productIdentifier == Self.yearlyNoTrialProductId }
     }
     var lifetimePackage: Package? {
         offering?.availablePackages.first { $0.storeProduct.productIdentifier == Self.lifetimeProductId }
@@ -106,6 +113,24 @@ final class PurchaseStore {
         case .year:  return period.value * 365
         @unknown default: return nil
         }
+    }
+
+    /// The yearly price per week ("€0,38"), in the store's own currency format.
+    var yearlyWeeklyPrice: String? {
+        guard let product = yearlyPackage?.storeProduct, let formatter = product.priceFormatter else { return nil }
+        return Self.weeklyPrice(yearly: product.price, formatter: formatter)
+    }
+
+    /// A yearly price split over 52 weeks, rounded *down* to the cent so we never
+    /// show a weekly figure that adds up to more than the real price.
+    nonisolated static func weeklyPrice(yearly: Decimal, formatter: NumberFormatter) -> String? {
+        guard yearly > 0 else { return nil }
+        var week = yearly / 52, rounded = Decimal()
+        NSDecimalRound(&rounded, &week, 2, .down)
+        let f = formatter.copy() as! NumberFormatter
+        f.minimumFractionDigits = 2
+        f.maximumFractionDigits = 2
+        return f.string(from: rounded as NSDecimalNumber)
     }
 
     /// Back-compat for callers that just want the headline price.
@@ -179,12 +204,12 @@ final class PurchaseStore {
             purchaseError = String(localized: "Membership isn't available right now. Please try again later.")
             Observability.capture(.purchaseFailed,
                                   [AnalyticsProp.reason: AnalyticsValue.Reason.productUnavailable.rawValue,
-                                   AnalyticsProp.source: source])
+                                   AnalyticsProp.source: source, AnalyticsProp.variant: AnalyticsValue.paywallVariant])
             return false
         }
         // The tap, before the store sheet appears.
         let plan = Self.plan(for: package)
-        Observability.capture(.planTapped, [AnalyticsProp.plan: plan, AnalyticsProp.source: source])
+        Observability.capture(.planTapped, [AnalyticsProp.plan: plan, AnalyticsProp.source: source, AnalyticsProp.variant: AnalyticsValue.paywallVariant])
         if Purchases.shared.appUserID != userId.uuidString {
             _ = try? await Purchases.shared.logIn(userId.uuidString)
         }
@@ -197,13 +222,13 @@ final class PurchaseStore {
             if result.userCancelled {
                 Observability.capture(.purchaseFailed,
                                       [AnalyticsProp.reason: AnalyticsValue.Reason.cancelled.rawValue,
-                                       AnalyticsProp.plan: plan, AnalyticsProp.source: source])
+                                       AnalyticsProp.plan: plan, AnalyticsProp.source: source, AnalyticsProp.variant: AnalyticsValue.paywallVariant])
                 return false
             }
             Observability.capture(.purchaseCompleted,
                                   [AnalyticsProp.plan: plan,
                                    AnalyticsProp.store: AnalyticsValue.Store.appStore.rawValue,
-                                   AnalyticsProp.source: source])
+                                   AnalyticsProp.source: source, AnalyticsProp.variant: AnalyticsValue.paywallVariant])
             if let end = result.customerInfo.entitlements.active.values
                 .first(where: { $0.periodType == .trial })?.expirationDate {
                 let price = package.storeProduct.localizedPriceString
@@ -214,16 +239,18 @@ final class PurchaseStore {
             purchaseError = error.localizedDescription
             Observability.capture(.purchaseFailed,
                                   [AnalyticsProp.reason: Self.failureReason(error).rawValue,
-                                   AnalyticsProp.plan: plan, AnalyticsProp.source: source])
+                                   AnalyticsProp.plan: plan, AnalyticsProp.source: source, AnalyticsProp.variant: AnalyticsValue.paywallVariant])
             return false
         }
     }
 
     /// `plan` for the analytics events: which of the two products this package is.
     private static func plan(for package: Package) -> String {
-        package.storeProduct.productIdentifier == lifetimeProductId
-            ? AnalyticsValue.Plan.lifetime.rawValue
-            : AnalyticsValue.Plan.yearly.rawValue
+        switch package.storeProduct.productIdentifier {
+        case lifetimeProductId: AnalyticsValue.Plan.lifetime.rawValue
+        case yearlyNoTrialProductId: AnalyticsValue.Plan.yearlyNoTrial.rawValue
+        default: AnalyticsValue.Plan.yearly.rawValue
+        }
     }
 
     /// A short code for `reason`, never `localizedDescription` — that string is

@@ -25,6 +25,8 @@ struct ProUpsellSheet: View {
     /// Which card is picked. Yearly by default — it carries the trial.
     enum Choice: String { case yearly, lifetime }
     @State private var choice: Choice = .yearly
+    /// One plan up front (yearly); the others sit behind "View all plans".
+    @State private var showAllPlans = false
 
     /// Poll the profile after a purchase — the grant lands a few seconds after the
     /// call returns (RevenueCat's webhook writes subscription_status). On success the
@@ -123,7 +125,8 @@ struct ProUpsellSheet: View {
         .task { await purchases.loadOffering() }
         // The one place `paywall_viewed` is captured: once per presentation, and
         // only for a paywall actually on screen (never for a tap that got sign-in).
-        .onAppear { Observability.capture(.paywallViewed, [AnalyticsProp.trigger: source, AnalyticsProp.source: source]) }
+        .onAppear { Observability.capture(.paywallViewed, [AnalyticsProp.trigger: source, AnalyticsProp.source: source,
+                                                                AnalyticsProp.variant: AnalyticsValue.paywallVariant]) }
         .onChange(of: session.isAuthenticated) { _, authed in
             guard authed, let action = pending else { return }
             pending = nil
@@ -237,16 +240,41 @@ struct ProUpsellSheet: View {
             let trialDays = purchases.yearlyFreeTrialDays
             VStack(spacing: Space.s3) {
                 HStack(spacing: Space.s2) {
-                    planCard(.yearly, title: String(localized: "Yearly"), price: yearlyPrice,
-                             detail: purchases.yearlyPackage?.storeProduct.localizedPricePerMonth
-                                .map { String(localized: "\($0) / month") },
-                             badge: trialDays.map { String(localized: "\($0) days free") })
-                    if let lifetime = purchases.lifetimePrice {
+                    planCard(.yearly, title: String(localized: "Yearly"),
+                             price: String(localized: "\(yearlyPrice) / year"),
+                             detail: purchases.yearlyWeeklyPrice.map { String(localized: "\($0) per week") },
+                             badge: String(localized: "Best value"))
+                    if showAllPlans, let lifetime = purchases.lifetimePrice {
                         planCard(.lifetime, title: String(localized: "Lifetime"), price: lifetime,
                                  detail: String(localized: "Pay once"))
                     }
                 }
+                if !showAllPlans, purchases.lifetimePrice != nil {
+                    Button(String(localized: "View all plans")) {
+                        Haptics.tap()
+                        withAnimation(.snappy) { showAllPlans = true }
+                    }
+                    .font(.ui(14, .medium)).foregroundStyle(Color.farmGreen)
+                }
                 ctaButton(trialDays: trialDays)
+                if choice == .yearly {
+                    Label("No commitment, cancel anytime", systemImage: "checkmark")
+                        .font(.ui(13, .medium)).foregroundStyle(Color.farmGreen)
+                }
+                // Only for someone who would get a trial: without one, the main
+                // button already buys straight away. Hidden until the store has the product.
+                if choice == .yearly, trialDays != nil, let noTrial = purchases.yearlyNoTrialPackage {
+                    Button { Haptics.tap(); buy(noTrial) } label: {
+                        VStack(spacing: 2) {
+                            Text("Skip the trial – pay less").font(.ui(15, .semibold))
+                            Text("\(noTrial.storeProduct.localizedPriceString) / year, no free trial").font(.ui(12))
+                        }
+                        .foregroundStyle(Color.farmGreen)
+                        .frame(maxWidth: .infinity).padding(.vertical, 10)
+                        .overlay(Capsule().stroke(Color.farmGreenMap, lineWidth: 1.5))
+                    }
+                    .buttonStyle(.plain)
+                }
                 Text(legalLine(yearlyPrice: yearlyPrice, trialDays: trialDays))
                     .font(.ui(12)).foregroundStyle(Color.inkMuted)
                     .multilineTextAlignment(.center)
@@ -264,21 +292,22 @@ struct ProUpsellSheet: View {
         }
     }
 
-    /// Yearly · Lifetime. The close button is the way out, so no free card.
+    /// One plan card. Yearly shows alone until "View all plans" is tapped.
     private func planCard(_ c: Choice, title: String, price: String, detail: String?, badge: String? = nil) -> some View {
         let on = choice == c
         return Button {
             Haptics.tap()
             choice = c
-            Observability.capture(.planSelected, [AnalyticsProp.plan: c.rawValue, AnalyticsProp.source: source])
+            Observability.capture(.planSelected, [AnalyticsProp.plan: c.rawValue, AnalyticsProp.source: source,
+                                                  AnalyticsProp.variant: AnalyticsValue.paywallVariant])
         } label: {
             VStack(spacing: 4) {
                 Text(title).font(.ui(14, on ? .semibold : .medium))
                     .foregroundStyle(on ? Color.farmGreen : Color.ink)
-                Text(price).font(.ui(21, .semibold)).foregroundStyle(Color.ink)
+                Text(price).font(.ui(20, .semibold)).foregroundStyle(Color.ink)
                     .minimumScaleFactor(0.6).lineLimit(1)
                 if let detail {
-                    Text(detail).font(.ui(12)).foregroundStyle(on ? Color.farmGreenMap : Color.inkMuted)
+                    Text(detail).font(.ui(12, .medium)).foregroundStyle(c == .yearly ? Color.farmGreen : Color.inkMuted)
                         .minimumScaleFactor(0.7).lineLimit(1)
                 }
             }
