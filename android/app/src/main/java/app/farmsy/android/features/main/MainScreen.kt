@@ -342,6 +342,15 @@ fun MainScreen() {
         openFarm(pin, AnalyticsValue.Source.WHATS_NEW)
     }
 
+    // The weekly season notification: straight to the Season tab.
+    val pendingSeason by PushRegistrar.pendingSeason.collectAsState()
+    LaunchedEffect(pendingSeason) {
+        val slug = pendingSeason ?: return@LaunchedEffect
+        PushRegistrar.consumeSeason()
+        shell.showTab(AppTab.SEASON)
+        Observability.capture(AnalyticsEvent.SEASON_NOTIFICATION_OPENED, mapOf(AnalyticsProp.PRODUCT to slug))
+    }
+
     // A farm page link or the install referrer lands here (F3), like a push tap:
     // waits for the pins, opens the farm, then clears the request.
     val favoritesForLink = LocalFavorites.current
