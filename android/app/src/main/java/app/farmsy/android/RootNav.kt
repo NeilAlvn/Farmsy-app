@@ -20,8 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import app.farmsy.android.core.Observability
 import app.farmsy.android.features.auth.AuthSheet
 import app.farmsy.android.features.main.MainScreen
+import app.farmsy.android.core.FarmPin
 import app.farmsy.android.features.onboarding.OnboardingScreen
 import app.farmsy.android.features.splash.SplashScreen
 import app.farmsy.android.ui.theme.FarmsyColors
@@ -42,8 +44,11 @@ fun RootNav() {
         mutableStateOf(prefs.getBoolean("didFinishOnboarding", false))
     }
     var showAuth by remember { mutableStateOf(false) }
+    // The farm onboarding picked to open on; consumed once by MainScreen.
+    var landingFarm by remember { mutableStateOf<FarmPin?>(null) }
 
     val isBootstrapped by session.isBootstrapped.collectAsState()
+    LaunchedEffect(Unit) { session.onUiShown() }
     val currentSession by session.session.collectAsState()
     val isAuthenticated = currentSession != null
 
@@ -68,15 +73,19 @@ fun RootNav() {
             label = "root"
         ) { screen ->
             when (screen) {
-                Screen.Splash -> SplashScreen { splashDone = true }
-                Screen.Onboarding -> OnboardingScreen {
+                Screen.Splash -> {
+                    LaunchedEffect(Unit) { Observability.screen("splash") }
+                    SplashScreen { splashDone = true }
+                }
+                Screen.Onboarding -> OnboardingScreen { pin ->
+                    landingFarm = pin
                     prefs.edit().putBoolean("didFinishOnboarding", true).apply()
                     didFinishOnboarding = true
                 }
                 // Farm detail is no longer a RootNav push. MainScreen owns the single
                 // shared map and presents the farm card as a detented sheet OVER it
                 // (iOS MainView architecture), so it opens farms itself.
-                Screen.Main -> MainScreen()
+                Screen.Main -> MainScreen(landingFarm)
             }
         }
 

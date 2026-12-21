@@ -145,7 +145,7 @@ dependencies {
 
     // Crash reporting + product analytics
     implementation("io.sentry:sentry-android:7.20.0")
-    implementation("com.posthog:posthog-android:3.11.1")
+    implementation("com.posthog:posthog-android:3.77.1")
 
     // Local JVM unit tests. FarmFilters is pure Kotlin (java.util.Calendar/TimeZone,
     // no Android framework), so its parser runs on the JVM with no emulator — which is

@@ -9,7 +9,8 @@ import CoreLocation
 /// 100 km), a notifications ask, and a wrap-up. No "explore as guest" — the two
 /// ways in are logging in or skipping the intro straight to the map.
 struct OnboardingView: View {
-    var onComplete: () -> Void
+    /// Hands over the farm the app should open on (see `OnboardingLanding`).
+    var onComplete: (FarmPin?) -> Void
 
     @Environment(FarmsStore.self) private var farms
     @Environment(LocationManager.self) private var locationManager
@@ -37,10 +38,22 @@ struct OnboardingView: View {
     @State private var chosenCoord: CLLocationCoordinate2D?
     @State private var chosenLabel: String?
     @State private var showPlaceSearch = false
+    /// "Use my location" was tapped, so a denial now is an answer, not a stale state.
+    @State private var askedLocation = false
+    /// A farm tapped on the nearby shelf; the app opens on it after onboarding.
+    @State private var landingPin: FarmPin?
+
+    private var locationDenied: Bool {
+        locationManager.status == .denied || locationManager.status == .restricted
+    }
 
     /// The point we measure "farms near you" from: an explicit pick, or GPS.
     private var focusCoord: CLLocationCoordinate2D? {
         chosenCoord ?? locationManager.location?.coordinate
+    }
+
+    private var screenName: String {
+        showLogin ? "auth" : showPlaceSearch ? "place_search" : "onboarding_\(step.analyticsName)"
     }
 
     private var showsHeader: Bool { step != .welcome && step != .done }
@@ -87,6 +100,9 @@ struct OnboardingView: View {
             }
         }
         .task { await catalogue.loadIfNeeded() }
+        // Readable `$screen` per step: a person who leaves on the welcome screen
+        // fires no onboarding event, and this is what makes them visible.
+        .onChange(of: screenName, initial: true) { _, name in Observability.screen(name) }
         .sheet(isPresented: $showLogin) { AuthView() }
         .sheet(isPresented: $showPlaceSearch) {
             PlaceSearchSheet(
@@ -97,15 +113,21 @@ struct OnboardingView: View {
                 onLocate: { locationManager.request() })
                 .presentationDetents([.large])
         }
+        // Said no to location: offer the town search straight away instead of
+        // leaving them on a screen whose main button now does nothing.
+        .onChange(of: locationManager.status) { _, _ in
+            if askedLocation, locationDenied, step == .location, chosenCoord == nil { showPlaceSearch = true }
+        }
     }
 
     @ViewBuilder
     private func stepContent(for s: Step) -> some View {
         switch s {
         case .welcome:
-            WelcomeStep(onLogin: { showLogin = true }, onSkip: { skip() })
+            // "Skip for now" here means "no account", not skipping a question.
+            WelcomeStep(onLogin: { showLogin = true }, onSkip: { advance() })
         case .personalize:
-            PersonalizeStep(selected: $selectedCats) { advance() }
+            PersonalizeStep(selected: $selectedCats) { selectedCats.isEmpty ? skip() : advance() }
         case .basket:
             BasketStep(items: catalogue.items.isEmpty ? BasketSeed.fallback : catalogue.items,
                        picked: $basketPicks,
@@ -114,17 +136,23 @@ struct OnboardingView: View {
         case .location:
             LocationStep(
                 label: chosenLabel,
-                onUseLocation: { locationManager.request() },
+                denied: askedLocation && locationDenied,
+                onUseLocation: {
+                    askedLocation = true
+                    if locationDenied { showPlaceSearch = true } else { locationManager.request() }
+                },
                 onSearch: { showPlaceSearch = true },
-                onContinue: { advance() })
+                onContinue: { completeLocation() })
         case .details:
             DetailsStep(prefs: $prefs,
                         onShowFarms: { applyPrefs = true; advance() },
                         onSkip: { applyPrefs = false; skip() })
         case .nearby:
-            NearbyStep(coord: focusCoord, label: chosenLabel) { advance() }
+            NearbyStep(coord: focusCoord, label: chosenLabel,
+                       onOpenFarm: { landingPin = $0; advance() },
+                       onContinue: { advance() })
         case .notify:
-            NotifyStep { advance() }
+            NotifyStep(onContinue: { advance() }, onSkip: { skip() })
         case .done:
             DoneStep { finish() }
         }
@@ -158,17 +186,31 @@ struct OnboardingView: View {
 
     /// Leaving a step forwards. Fires for the step being left, skipped or not — a
     /// skipped welcome still reaches personalize, and the funnel should say so.
-    private func advance() {
+    private func advance(_ extra: [String: Any] = [:]) {
         Haptics.tap()
-        Observability.capture(.onboardingStepCompleted, [AnalyticsProp.step: step.analyticsName])
+        Observability.capture(.onboardingStepCompleted,
+                              extra.merging([AnalyticsProp.step: step.analyticsName]) { _, new in new })
         if let next = Step(rawValue: step.rawValue + 1) { step = next }
     }
 
-    /// The three skip paths, welcome, basket and details: recorded as a skip, then advanced
-    /// like any other step.
-    private func skip() {
+    /// Moving on without answering an optional question (personalize, basket,
+    /// details, notify, or location with no place): recorded as a skip, then
+    /// advanced like any other step. Welcome's "Skip for now" is not one — that
+    /// is "no account", and every signed-out person taps it.
+    private func skip(_ extra: [String: Any] = [:]) {
         Observability.capture(.onboardingSkipped, [AnalyticsProp.step: step.analyticsName])
-        advance()
+        advance(extra)
+    }
+
+    /// Never blocks: with no place the nearby step shows popular farms instead.
+    private func completeLocation() {
+        let method = OnboardingLanding.method(
+            town: chosenCoord != nil,
+            gps: locationManager.location != nil
+                || locationManager.status == .authorizedWhenInUse || locationManager.status == .authorizedAlways,
+            denied: locationDenied)
+        let extra = [AnalyticsProp.method: method.rawValue]
+        if method == .town || method == .gps { advance(extra) } else { skip(extra) }
     }
 
     private func goBack() {
@@ -187,7 +229,7 @@ struct OnboardingView: View {
             farms.filterHasPhotos = prefs.hasPhotos
             farms.filterZelfpluk  = prefs.pickYourOwn
         }
-        onComplete()
+        onComplete(landingPin ?? focusCoord.flatMap { OnboardingLanding.firstFarm(in: farms.pins, near: $0) })
     }
 
     /// Put the basket on the shopping list. Only what is missing, in pick order;
@@ -456,6 +498,8 @@ struct RadarPulse: View {
 
 private struct LocationStep: View {
     let label: String?
+    /// Location was refused: point at the town search instead.
+    var denied = false
     var onUseLocation: () -> Void
     var onSearch: () -> Void
     var onContinue: () -> Void
@@ -516,6 +560,13 @@ private struct LocationStep: View {
                         .foregroundStyle(Color.ink)
                 }
                 .padding(.top, 20)
+            } else if denied {
+                Text("Location is off. Search your town instead.")
+                    .font(.ui(15))
+                    .foregroundStyle(Color.inkMuted)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 20)
             }
 
             Spacer()
@@ -642,6 +693,7 @@ private struct PrefRow: View {
 private struct NearbyStep: View {
     let coord: CLLocationCoordinate2D?
     let label: String?
+    var onOpenFarm: (FarmPin) -> Void
     var onContinue: () -> Void
 
     @Environment(FarmsStore.self) private var farms
@@ -741,7 +793,7 @@ private struct NearbyStep: View {
                             MultiImageFarmCard(pin: pin,
                                                images: images(for: pin),
                                                teaser: teaser(for: pin),
-                                               onOpen: onContinue)
+                                               onOpen: { onOpenFarm(pin) })
                         }
                     }
                 }
@@ -770,6 +822,7 @@ private struct NearbyStep: View {
 
 private struct NotifyStep: View {
     var onContinue: () -> Void
+    var onSkip: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -792,7 +845,7 @@ private struct NotifyStep: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
 
-                Button("Maybe later") { onContinue() }
+                Button("Maybe later") { onSkip() }
                     .font(.ui(16, .semibold))
                     .foregroundStyle(Color.inkMuted)
             }
@@ -862,7 +915,7 @@ private struct DoneBullet: View {
 }
 
 #Preview {
-    OnboardingView(onComplete: {})
+    OnboardingView(onComplete: { _ in })
         .environment(FarmsStore())
         .environment(LocationManager())
         .environment(SessionStore())

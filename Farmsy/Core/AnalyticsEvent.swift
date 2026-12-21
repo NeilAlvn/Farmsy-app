@@ -121,6 +121,7 @@ enum AnalyticsValue {
         case saved = "saved"
         case search = "search"
         case deepLink = "deep_link"
+        case onboarding = "onboarding"
     }
 
     /// `trigger` on paywall_viewed: what put the purchase sheet on screen.
