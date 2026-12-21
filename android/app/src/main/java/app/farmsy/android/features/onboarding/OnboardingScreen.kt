@@ -124,8 +124,9 @@ private data class QuickPrefs(
     var hasPhotos: Boolean = false,
 )
 
+/// [onComplete] hands over the farm the app should open on (see OnboardingLanding).
 @Composable
-fun OnboardingScreen(onComplete: () -> Unit) {
+fun OnboardingScreen(onComplete: (FarmPin?) -> Unit) {
     val farms = LocalFarms.current
     val locationHelper = LocalLocationHelper.current
 
@@ -144,8 +145,17 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     // S2.3: the real place-search sheet (S19, Photon) replaces the TownPicker chips.
     var showPlaceSearch by remember { mutableStateOf(false) }
     var showLogin by remember { mutableStateOf(false) }
+    // "Use my location" was refused (now or for good): offer the town search instead.
+    var locationDenied by remember { mutableStateOf(false) }
+    // A farm tapped on the nearby shelf; the app opens on it after onboarding.
+    var landingPin by remember { mutableStateOf<FarmPin?>(null) }
 
     val loc by locationHelper.location.collectAsState()
+    // Approximate-only (Android 12+) reports FINE as refused, so ask the helper.
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (locationHelper.hasPermission()) locationHelper.request()
+        else { locationDenied = true; if (chosenCoord == null) showPlaceSearch = true }
+    }
 
     val steps = Step.entries
     val index = steps.indexOf(step)
@@ -154,15 +164,27 @@ fun OnboardingScreen(onComplete: () -> Unit) {
 
     /// Leaving a step forwards. Fires for the step being left, skipped or not — a
     /// skipped welcome still reaches personalize, and the funnel should say so.
-    fun advance() {
-        Observability.capture(AnalyticsEvent.ONBOARDING_STEP_COMPLETED, mapOf(AnalyticsProp.STEP to step.name.lowercase()))
+    fun advance(extra: Map<String, Any> = emptyMap()) {
+        Observability.capture(AnalyticsEvent.ONBOARDING_STEP_COMPLETED, extra + (AnalyticsProp.STEP to step.name.lowercase()))
         if (index < steps.lastIndex) step = steps[index + 1]
     }
-    /// The three skip paths, welcome, basket and details: recorded as a skip, then advanced
-    /// like any other step.
-    fun skip() {
+    /// Moving on without answering an optional question (personalize, basket,
+    /// details, notify, or location with no place): recorded as a skip, then
+    /// advanced like any other step. Welcome's "Skip for now" is not one — that is
+    /// "no account", and every signed-out person taps it.
+    fun skip(extra: Map<String, Any> = emptyMap()) {
         Observability.capture(AnalyticsEvent.ONBOARDING_SKIPPED, mapOf(AnalyticsProp.STEP to step.name.lowercase()))
-        advance()
+        advance(extra)
+    }
+    /// Never blocks: with no place the nearby step shows popular farms instead.
+    fun completeLocation() {
+        val method = OnboardingLanding.method(
+            town = chosenCoord != null,
+            gps = loc != null || locationHelper.hasPermission(),
+            denied = locationDenied,
+        )
+        val extra = mapOf(AnalyticsProp.METHOD to method.key)
+        if (method == OnboardingLanding.Method.TOWN || method == OnboardingLanding.Method.GPS) advance(extra) else skip(extra)
     }
     fun goBack() { if (index > 0) step = steps[index - 1] }
 
@@ -178,7 +200,8 @@ fun OnboardingScreen(onComplete: () -> Unit) {
             farms.filterHasPhotos.value = prefs.hasPhotos
             farms.filterZelfpluk.value = prefs.pickYourOwn
         }
-        onComplete()
+        val focus = chosenCoord ?: loc?.let { LatLng(it.latitude, it.longitude) }
+        onComplete(landingPin ?: focus?.let { OnboardingLanding.firstFarm(farms.pins.value, it.latitude, it.longitude) })
     }
 
     BackHandler(enabled = canGoBack) { goBack() }
@@ -238,8 +261,9 @@ fun OnboardingScreen(onComplete: () -> Unit) {
             ) { s ->
                 Box(Modifier.fillMaxSize()) {
                     when (s) {
-                        Step.WELCOME -> WelcomeStep(onLogin = { showLogin = true }, onSkip = { skip() })
-                        Step.PERSONALIZE -> PersonalizeStep(selectedCats, { selectedCats = it }) { advance() }
+                        // "Skip for now" here means "no account", not skipping a question.
+                        Step.WELCOME -> WelcomeStep(onLogin = { showLogin = true }, onSkip = { advance() })
+                        Step.PERSONALIZE -> PersonalizeStep(selectedCats, { selectedCats = it }) { if (selectedCats.isEmpty()) skip() else advance() }
                         Step.BASKET -> BasketStep(
                             items = catalogue.ifEmpty { BasketSeed.fallback },
                             picked = basketPicks,
@@ -253,9 +277,14 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                         )
                         Step.LOCATION -> LocationStep(
                             resolvedLabel = chosenLabel ?: loc?.let { stringResource(R.string.your_current_location) },
-                            onUseLocation = { if (locationHelper.hasPermission()) locationHelper.request() },
+                            denied = locationDenied,
+                            // Used to do nothing at all without the permission: nothing asked for it.
+                            onUseLocation = {
+                                if (locationHelper.hasPermission()) locationHelper.request()
+                                else locationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                            },
                             onSearch = { showPlaceSearch = true },
-                            onContinue = { advance() },
+                            onContinue = { completeLocation() },
                         )
                         Step.DETAILS -> DetailsStep(
                             prefs = prefs, onChange = { prefs = it },
@@ -267,9 +296,10 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                         Step.NEARBY -> NearbyStep(
                             coord = chosenCoord ?: loc?.let { LatLng(it.latitude, it.longitude) },
                             label = chosenLabel,
+                            onOpenFarm = { landingPin = it; advance() },
                             onContinue = { advance() },
                         )
-                        Step.NOTIFY -> NotifyStep(onContinue = { advance() })
+                        Step.NOTIFY -> NotifyStep(onContinue = { advance() }, onSkip = { skip() })
                         Step.DONE -> DoneStep(onStart = { finish() })
                     }
                 }
@@ -483,7 +513,7 @@ private fun RadarPulse() {
 // MARK: - Step 3: location
 
 @Composable
-private fun LocationStep(resolvedLabel: String?, onUseLocation: () -> Unit, onSearch: () -> Unit, onContinue: () -> Unit) {
+private fun LocationStep(resolvedLabel: String?, denied: Boolean, onUseLocation: () -> Unit, onSearch: () -> Unit, onContinue: () -> Unit) {
     Column(Modifier.fillMaxSize().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Column(
@@ -502,11 +532,16 @@ private fun LocationStep(resolvedLabel: String?, onUseLocation: () -> Unit, onSe
             // inline TownPicker (8 hardcoded chips), now the real Photon-backed search.
             LocationRow(Icons.Filled.Search, stringResource(R.string.search_a_town), filled = false) { onSearch() }
         }
-        resolvedLabel?.let {
+        if (resolvedLabel != null) {
             Row(Modifier.padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.CheckCircle, null, tint = FarmsyColors.farmGreen, modifier = Modifier.size(18.dp))
-                Text(it, style = geist(15.sp, FontWeight.SemiBold), color = FarmsyColors.ink)
+                Text(resolvedLabel, style = geist(15.sp, FontWeight.SemiBold), color = FarmsyColors.ink)
             }
+        } else if (denied) {
+            Text(
+                stringResource(R.string.location_off_search_town), style = geist(15.sp), color = FarmsyColors.inkMuted,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp).padding(top = 20.dp),
+            )
         }
         Spacer(Modifier.weight(1f))
         PrimaryButton(stringResource(R.string.continue_), Modifier.padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 12.dp)) { onContinue() }
@@ -595,7 +630,7 @@ private fun PrefRow(emoji: String, title: String, subtitle: String, isOn: Boolea
 // MARK: - Step 5: nearby (farm shelf)
 
 @Composable
-private fun NearbyStep(coord: LatLng?, label: String?, onContinue: () -> Unit) {
+private fun NearbyStep(coord: LatLng?, label: String?, onOpenFarm: (FarmPin) -> Unit, onContinue: () -> Unit) {
     val farms = LocalFarms.current
     val pins by farms.pins.collectAsState()
     val galleries by farms.galleries.collectAsState()
@@ -665,7 +700,7 @@ private fun NearbyStep(coord: LatLng?, label: String?, onContinue: () -> Unit) {
             } else {
                 // C4 MultiImageFarmCard (reused as-is), like iOS. onOpen → advance.
                 shown.take(10).forEach { pin ->
-                    MultiImageFarmCard(pin = pin, images = imagesFor(pin), teaser = teaserFor(pin), onOpen = onContinue)
+                    MultiImageFarmCard(pin = pin, images = imagesFor(pin), teaser = teaserFor(pin), onOpen = { onOpenFarm(pin) })
                 }
             }
         }
@@ -699,7 +734,7 @@ private fun RingingBell(size: Int = 76) {
 // MARK: - Step 6: notify
 
 @Composable
-private fun NotifyStep(onContinue: () -> Unit) {
+private fun NotifyStep(onContinue: () -> Unit, onSkip: () -> Unit) {
     val context = LocalContext.current
     val session = LocalSession.current
     val scope = rememberCoroutineScope()
@@ -727,7 +762,7 @@ private fun NotifyStep(onContinue: () -> Unit) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else onContinue()
             }
-            Text(stringResource(R.string.maybe_later), style = geist(16.sp, FontWeight.SemiBold), color = FarmsyColors.inkMuted, modifier = Modifier.clickable { onContinue() })
+            Text(stringResource(R.string.maybe_later), style = geist(16.sp, FontWeight.SemiBold), color = FarmsyColors.inkMuted, modifier = Modifier.clickable { onSkip() })
         }
         Text(
             stringResource(R.string.new_farm_shops_join_farmsy_every_week),

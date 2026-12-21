@@ -108,6 +108,7 @@ object AnalyticsValue {
         SAVED("saved"),
         SEARCH("search"),
         DEEP_LINK("deep_link"),
+        ONBOARDING("onboarding"),
     }
 
     /// `trigger` on paywall_viewed: what put the purchase sheet on screen.

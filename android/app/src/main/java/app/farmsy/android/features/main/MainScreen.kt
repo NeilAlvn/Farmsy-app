@@ -241,9 +241,11 @@ fun FloatingTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modif
     }
 }
 
+/// [landingFarm]: set right after onboarding — open the map on this farm, card up,
+/// so the first session ends one tap from Directions.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen() {
+fun MainScreen(landingFarm: FarmPin? = null) {
     val session = LocalSession.current
     val requestAuth = LocalRequestAuth.current
 
@@ -294,6 +296,8 @@ fun MainScreen() {
             mapOf(AnalyticsProp.OSM_ID to pin.osmId, AnalyticsProp.SOURCE to source.key),
         )
     }
+
+    LaunchedEffect(Unit) { landingFarm?.let { openFarm(it, AnalyticsValue.Source.ONBOARDING) } }
 
     /// Runs `then` signed in; otherwise opens the sign-in sheet and says why.
     fun requireAuth(trigger: AnalyticsValue.Trigger, then: () -> Unit) {
