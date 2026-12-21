@@ -61,10 +61,26 @@ class SessionStore(private val scope: CoroutineScope) {
     }
 
     /// app_opened fires once per process, after the session restored (or the
-    /// bootstrap gave up waiting), so `is_member` is right on the first event.
+    /// bootstrap gave up waiting), so `is_member` is right on the first event —
+    /// and only once a screen is up. bootstrap() runs in Application.onCreate,
+    /// which also runs for an FCM push, the trial reminder alarm or an app
+    /// update with no UI at all; firing there counted each of those as an open.
     private val appOpenedFired = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val bootstrapDone = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val uiShown = java.util.concurrent.atomic.AtomicBoolean(false)
     private fun fireAppOpened() {
-        if (appOpenedFired.compareAndSet(false, true)) Observability.capture(AnalyticsEvent.APP_OPENED)
+        bootstrapDone.set(true)
+        maybeFireAppOpened()
+    }
+    /// RootNav calls this when it first composes, i.e. an Activity is on screen.
+    fun onUiShown() {
+        uiShown.set(true)
+        maybeFireAppOpened()
+    }
+    private fun maybeFireAppOpened() {
+        if (bootstrapDone.get() && uiShown.get() && appOpenedFired.compareAndSet(false, true)) {
+            Observability.capture(AnalyticsEvent.APP_OPENED)
+        }
     }
 
     private val _session = MutableStateFlow<UserSession?>(null)

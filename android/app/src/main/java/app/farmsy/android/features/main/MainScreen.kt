@@ -269,6 +269,17 @@ fun MainScreen(landingFarm: FarmPin? = null) {
     // asked to sign in at the plan tap (Task 3, conversion fixes).
     var plusTrigger by remember { mutableStateOf<AnalyticsValue.Trigger?>(null) }
     var productSlug by remember { mutableStateOf<String?>(null) }
+    // Readable `$screen` for whatever is frontmost (iOS AppShell.screenName).
+    val screenName = when {
+        showPlus -> "plus"
+        productSlug != null -> "product"
+        showCommunity -> "community"
+        route == SheetRoute.FARM -> "farm_detail"
+        route == SheetRoute.TRIPS -> "trips"
+        showProfile -> "menu"
+        else -> tab.name.lowercase()
+    }
+    LaunchedEffect(screenName) { Observability.screen(screenName) }
 
     LaunchedEffect(session.isAuthenticated) {
         PushRegistrar.sync(session.session.value?.user?.id, session.accessToken())

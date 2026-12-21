@@ -205,6 +205,14 @@ fun OnboardingScreen(onComplete: (FarmPin?) -> Unit) {
     }
 
     BackHandler(enabled = canGoBack) { goBack() }
+    // Readable `$screen` per step: a person who leaves on the welcome screen
+    // fires no onboarding event, and this is what makes them visible.
+    val screenName = when {
+        showLogin -> "auth"
+        showPlaceSearch -> "place_search"
+        else -> "onboarding_" + step.name.lowercase()
+    }
+    LaunchedEffect(screenName) { Observability.screen(screenName) }
 
     Box(Modifier.fillMaxSize()) {
         // Full-bleed background: the welcome farm photograph (dark gradient overlay

@@ -52,6 +52,10 @@ struct OnboardingView: View {
         chosenCoord ?? locationManager.location?.coordinate
     }
 
+    private var screenName: String {
+        showLogin ? "auth" : showPlaceSearch ? "place_search" : "onboarding_\(step.analyticsName)"
+    }
+
     private var showsHeader: Bool { step != .welcome && step != .done }
     private var canGoBack: Bool { step != .welcome && step != .done }
 
@@ -96,6 +100,9 @@ struct OnboardingView: View {
             }
         }
         .task { await catalogue.loadIfNeeded() }
+        // Readable `$screen` per step: a person who leaves on the welcome screen
+        // fires no onboarding event, and this is what makes them visible.
+        .onChange(of: screenName, initial: true) { _, name in Observability.screen(name) }
         .sheet(isPresented: $showLogin) { AuthView() }
         .sheet(isPresented: $showPlaceSearch) {
             PlaceSearchSheet(

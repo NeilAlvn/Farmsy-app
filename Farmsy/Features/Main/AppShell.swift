@@ -116,6 +116,20 @@ struct AppShell: View {
         return a
     }
 
+    /// The frontmost surface, for `$screen` and the `$screen_name` on rage clicks.
+    /// Sheets nested inside these (the farm card's photo viewer, Profile's
+    /// pages) report as their host.
+    private var screenName: String {
+        if showPlus { return "plus" }
+        if showAuth { return "auth" }
+        if productSlug != nil { return "product" }
+        if showCommunity { return "community" }
+        if selectedPin != nil { return "farm_detail" }
+        if showTrips { return "trips" }
+        if showProfile { return "menu" }
+        return tab.rawValue
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             ZStack(alignment: .bottom) {
@@ -173,6 +187,11 @@ struct AppShell: View {
             guard let osmId, let pin = farms.pin(forOsmId: osmId) else { return }
             links.pendingOsmId = nil
             openFarm(pin, source: .deepLink)
+        }
+        // Readable `$screen` for whatever is frontmost (see `screenName`). Before
+        // tab_viewed, so that event carries the new tab's `$screen_name`.
+        .onChange(of: screenName, initial: true) { _, name in
+            Observability.screen(name)
         }
         .task {
             if let landingFarm { openFarm(landingFarm, source: .onboarding) }

@@ -32,7 +32,7 @@ object Observability {
         }
         if (Backend.POSTHOG_KEY.isNotEmpty()) {
             val config = PostHogAndroidConfig(
-                apiKey = Backend.POSTHOG_KEY,
+                projectToken = Backend.POSTHOG_KEY,
                 host = Backend.POSTHOG_HOST,
             ).apply {
                 // Automatic screen capture OFF — it names screens after their class and
@@ -40,9 +40,23 @@ object Observability {
                 // volume). Lifecycle events (Application Opened / Backgrounded / Installed)
                 // stay on, matching iOS.
                 captureScreenViews = false
+                // `$rageclick` for Compose and Views (SDK 3.68+), named by the
+                // `screen(...)` calls below. Taps only, never text.
+                captureRageClicks = true
+                // 3.x after 3.11 also registers the FCM token with PostHog and
+                // captures notification opens by default. Push runs through our
+                // own backend; keep the device token out of the analytics tool.
+                capturePushNotificationSubscriptions = false
+                capturePushNotificationOpened = false
             }
             PostHogAndroid.setup(context, config)
         }
+    }
+
+    /// A readable `$screen` event ("map", "farm_detail", "onboarding_welcome").
+    /// Call it with whatever is frontmost, including when a sheet closes.
+    fun screen(name: String) {
+        if (Backend.POSTHOG_KEY.isNotEmpty()) PostHog.screen(name)
     }
 
     /// Tie analytics + crash reports to the signed-in user (Supabase id).

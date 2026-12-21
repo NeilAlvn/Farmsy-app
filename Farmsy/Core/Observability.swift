@@ -38,8 +38,37 @@ enum Observability {
             // bills on volume). Lifecycle events stay: "Application Opened" is one
             // useful session marker, not one-per-sheet.
             config.captureScreenViews = false
+            // Rage clicks stamp `$screen_name` with the touched view's hosting
+            // controller (`PresentationHostingController<AnyView>`, `TabHostingController`)
+            // and that value wins over the SDK's cached screen. Swap in the name we
+            // set with `screen(_:)`; the class stays in `$screen_class`.
+            config.setBeforeSend { event in
+                guard event.event == "$rageclick" || event.event == "$autocapture",
+                      let name = currentScreen else { return event }
+                if let raw = event.properties["$screen_name"] { event.properties["$screen_class"] = raw }
+                event.properties["$screen_name"] = name
+                return event
+            }
             PostHogSDK.shared.setup(config)
         }
+    }
+
+    private static let screenLock = NSLock()
+    private static var _currentScreen: String?
+    /// The last name passed to `screen(_:)`. Read from the SDK's queue, hence the lock.
+    static var currentScreen: String? {
+        screenLock.lock(); defer { screenLock.unlock() }
+        return _currentScreen
+    }
+
+    /// A readable `$screen` event ("map", "farm_detail", "onboarding_welcome").
+    /// The SDK then stamps the name as `$screen_name` on every later event, and
+    /// the beforeSend above puts it on rage clicks too. Call it with the name of
+    /// whatever is frontmost, including when a sheet closes, so a sheet's name
+    /// does not linger on the screen beneath it.
+    static func screen(_ name: String) {
+        screenLock.lock(); _currentScreen = name; screenLock.unlock()
+        if !Backend.postHogKey.isEmpty { PostHogSDK.shared.screen(name) }
     }
 
     /// Tie analytics + crash reports to the signed-in user (Supabase id).

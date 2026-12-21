@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import app.farmsy.android.core.Observability
 import app.farmsy.android.features.auth.AuthSheet
 import app.farmsy.android.features.main.MainScreen
 import app.farmsy.android.core.FarmPin
@@ -47,6 +48,7 @@ fun RootNav() {
     var landingFarm by remember { mutableStateOf<FarmPin?>(null) }
 
     val isBootstrapped by session.isBootstrapped.collectAsState()
+    LaunchedEffect(Unit) { session.onUiShown() }
     val currentSession by session.session.collectAsState()
     val isAuthenticated = currentSession != null
 
@@ -71,7 +73,10 @@ fun RootNav() {
             label = "root"
         ) { screen ->
             when (screen) {
-                Screen.Splash -> SplashScreen { splashDone = true }
+                Screen.Splash -> {
+                    LaunchedEffect(Unit) { Observability.screen("splash") }
+                    SplashScreen { splashDone = true }
+                }
                 Screen.Onboarding -> OnboardingScreen { pin ->
                     landingFarm = pin
                     prefs.edit().putBoolean("didFinishOnboarding", true).apply()
