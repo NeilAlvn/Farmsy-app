@@ -432,4 +432,5 @@
     <string name="pro2_legal_year_arg">%1$s per jaar. Verlengt automatisch tenzij je minstens 24 uur voor het einde van de periode opzegt in je Google Play-abonnementen.</string>
     <string name="trial_reminder_title">Je proefperiode eindigt over 2 dagen</string>
     <string name="trial_reminder_body_arg">Daarna kost Farmsy Plus %1$s per jaar. Opzeggen kan altijd in Google Play.</string>
+    <string name="location_off_search_town">Locatie staat uit. Zoek je woonplaats.</string>
 </resources>
