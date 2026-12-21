@@ -77,6 +77,7 @@ struct TripsView: View {
         .task { await trip.refreshRoute(pins: pinIndex, locked: isLocked) }
         .task { if let uid { await trip.loadTrips(userId: uid) } }
         .task { await catalogue.loadIfNeeded() }
+        .onAppear { if trip.openListOnAppear { trip.openListOnAppear = false; showShoppingList = true } }
         .onChange(of: trip.stopIds) { _, _ in Task { await trip.refreshRoute(pins: pinIndex, locked: isLocked) } }
         // Fix round 1 #1: buying Plus mid-session flips `isLocked` without the
         // stops changing, so the route fetch above never re-fires on its own —

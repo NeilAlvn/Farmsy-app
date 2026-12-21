@@ -40,6 +40,7 @@ import app.farmsy.android.R
 import app.farmsy.android.core.AnalyticsEvent
 import app.farmsy.android.core.AnalyticsProp
 import app.farmsy.android.core.AnalyticsValue
+import app.farmsy.android.core.ProductInterest
 import app.farmsy.android.core.Observability
 import app.farmsy.android.core.Recipe
 import app.farmsy.android.core.RecipeDetail
@@ -92,6 +93,7 @@ fun RecipeDetailSheet(recipe: Recipe, onDismiss: () -> Unit) {
                 AnalyticsEvent.RECIPE_VIEWED,
                 mapOf(AnalyticsProp.RECIPE to recipe.slug, AnalyticsProp.LOCKED to (detail?.body == null).toString()),
             )
+            ProductInterest.bump(recipe.productIds, ProductInterest.Kind.recipe)
         }
     }
 

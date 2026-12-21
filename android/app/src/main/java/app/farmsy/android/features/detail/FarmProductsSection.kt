@@ -120,7 +120,7 @@ fun FarmProductsSection(pin: FarmPin, detail: FarmDetail?, onClose: () -> Unit) 
                 // Close the card before switching tabs: it is a sheet over the
                 // map, so switching underneath it left the Shopping tab hidden
                 // behind an open farm card (final review #7, iOS twin).
-                if (allOnList) { onClose(); shell.showTab(AppTab.SHOPPING) }
+                if (allOnList) { onClose(); shell.openShoppingList() }
                 else items.filter { it.id !in wanted }.forEach { trip.toggleProduct(it.id, AnalyticsValue.ListSource.FARM_DETAIL) }
             }
         }

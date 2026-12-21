@@ -1,4 +1,4 @@
-package app.farmsy.android.features.shopping
+package app.farmsy.android.features.trips
 
 import android.os.Build
 import androidx.compose.foundation.clickable

@@ -382,4 +382,20 @@
     <string name="pw_no_commitment">Keine Verpflichtung, jederzeit kündbar</string>
     <string name="pw_skip_trial">Test überspringen – weniger zahlen</string>
     <string name="pw_skip_trial_price_arg">%1$s / Jahr, ohne Testphase</string>
+    <string name="recipes_search">Rezepte oder Produkte suchen</string>
+    <!-- Season tab -->
+    <string name="season">Saison</string>
+    <string name="season_just_in">Gerade da</string>
+    <string name="season_nearly_over">Bald vorbei</string>
+    <string name="season_most_viewed">Diese Woche oft angesehen</string>
+    <string name="season_cook">Kochen mit dem, was gerade da ist</string>
+    <string name="season_at_farms">Bei Höfen in der Nähe</string>
+    <string name="season_recipe">Rezept</string>
+    <string name="season_week">Woche %1$d · %2$s</string>
+    <string name="season_load_failed">Diese Seite konnte nicht geladen werden.</string>
+    <string name="season_notice_title_arg">Jetzt Saison: %1$s</string>
+    <string name="season_notice_body">Sieh nach, was diese Woche frisch bei Höfen in deiner Nähe ist.</string>
+    <string name="season_notice_body_one">1 Hof in deiner Nähe hat es</string>
+    <string name="season_notice_body_arg">%1$d Höfe in deiner Nähe haben es</string>
+    <string name="season_notice_toggle">Wöchentlicher Saisontipp</string>
 </resources>

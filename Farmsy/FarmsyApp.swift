@@ -33,6 +33,9 @@ struct FarmsyApp: App {
         }
         #endif
         Observability.start()
+        // AsyncImage goes through URLSession.shared; the default cache is too
+        // small to keep recipe and product photos, so each scroll refetched them.
+        URLCache.shared = URLCache(memoryCapacity: 50 << 20, diskCapacity: 200 << 20)
         PurchaseStore.configure()
         // Warm the store prices now so the paywall has them in hand when a
         // locked farm is opened, instead of paying the round-trip on screen.
@@ -79,6 +82,16 @@ struct FarmsyApp: App {
                         // may have been granted in Settings since last time.
                         PushRegistrar.shared.sync(userId: session.session?.user.id.uuidString.lowercased(),
                                                   accessToken: session.session?.accessToken)
+                    }
+                    // Queue next Saturday's season notification. The background
+                    // task keeps the app awake for the feed fetch.
+                    if phase == .background {
+                        let app = UIApplication.shared
+                        let task = app.beginBackgroundTask(withName: SeasonNotice.id)
+                        Task {
+                            await SeasonNotice.refresh(farms: farms, location: locationManager.location)
+                            app.endBackgroundTask(task)
+                        }
                     }
                 }
         }

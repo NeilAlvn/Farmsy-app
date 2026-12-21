@@ -57,7 +57,7 @@ struct MultiImageFarmCard: View {
             // Description (prefetched). Clamp to three lines; when it's cut, end
             // with a green "… View more" — tapping the card opens the farm.
             if let teaser, !teaser.isEmpty {
-                (Text(teaser) + Text(teaser.count > 140 ? "  … View more" : "")
+                (Text(teaser) + Text(teaser.count > 140 ? String(localized: "  … View more") : "")
                     .foregroundColor(Color.farmGreen).bold())
                     .font(.ui(13))
                     .foregroundStyle(Color.ink)

@@ -204,6 +204,13 @@ fun TripsScreen(collapsed: Boolean = false, onOpenFarm: (FarmPin) -> Unit) {
     // R5 corridor chips read the same served catalogue as the shopping list
     // (GET /api/shopping/items) — one runtime source, no bundled table.
     LaunchedEffect(Unit) { ShoppingItems.loadIfNeeded() }
+    // Sent here by `ShellActions.openShoppingList`: open the list straight away.
+    LaunchedEffect(Unit) {
+        if (!trip.openListOnAppear) return@LaunchedEffect
+        trip.openListOnAppear = false
+        val from = originCoord ?: locationHelper.location.value?.let { LatLng(it.latitude, it.longitude) }
+        if (from == null) locationHelper.request() else showShoppingList = true
+    }
 
     // TripsScreen is now sheet content over the ONE shared map (owned by MainScreen);
     // it no longer embeds its own GoogleMap. The route + numbered stops render on the

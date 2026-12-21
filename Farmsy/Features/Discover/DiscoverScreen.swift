@@ -38,23 +38,25 @@ struct DiscoverScreen: View {
     @State private var farmChips: Set<FarmChip> = []
 
     private var location: CLLocation? { locationManager.location }
+    /// Typing in the search field searches farms from any tab, as Recipes does.
+    private var searchingFarms: Bool { !farmQuery.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(String(localized: "Discover"))
-                .padding(.top, Space.s2)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.s2) {
-                    ForEach(Tab.allCases) { t in
-                        Chip(label: t.title, selected: tab == t) { tab = t }
-                    }
-                }
                 .padding(.horizontal, Space.s4)
+            VStack(spacing: Space.s4) {
+                SearchField(text: $farmQuery, placeholder: String(localized: "Search farms by name or place"))
+                if !searchingFarms {
+                    StretchySegmentedControl(Tab.allCases, selection: $tab) { $0.title }
+                }
             }
-            .padding(.bottom, Space.s3)
+            .padding(.horizontal, Space.s4)
+            .padding(.top, Space.s4)
+            .padding(.bottom, Space.s4)
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: Space.s2) {
-                    switch tab {
+                    switch searchingFarms ? .farms : tab {
                     case .farms: farmsTab
                     case .season: SeasonRail(openMonth: $openMonth)
                     case .discover: discoverTab
@@ -365,7 +367,6 @@ struct DiscoverScreen: View {
 
     @ViewBuilder
     private var farmsTab: some View {
-        SearchField(text: $farmQuery, placeholder: String(localized: "Search farms by name or place"))
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Space.s2) {
                 ForEach(FarmChip.allCases) { chip in
@@ -377,7 +378,7 @@ struct DiscoverScreen: View {
             .padding(.trailing, Space.s4)
         }
         .padding(.trailing, -Space.s4)
-        .padding(.vertical, Space.s3)
+        .padding(.bottom, Space.s3)
         if !farmQuery.isEmpty || !farmChips.isEmpty {
             let results = farmResults
             Text(results.count == 1 ? String(localized: "1 farm") : String(localized: "\(results.count) farms"))

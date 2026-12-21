@@ -60,6 +60,12 @@ enum class AnalyticsEvent(val key: String) {
     MENU_OPENED("menu_opened"),
     /** A recipe detail opened. `locked` says whether the method was hidden. */
     RECIPE_VIEWED("recipe_viewed"),
+    /** Something on the Season tab was tapped: `product` (product or recipe slug) and `block`. */
+    SEASON_ITEM_TAPPED("season_item_tapped"),
+    /** The weekly "in season now" local notification was armed. `product` is the slug. */
+    SEASON_NOTIFICATION_SCHEDULED("season_notification_scheduled"),
+    /** That notification was tapped. `product` is the slug. */
+    SEASON_NOTIFICATION_OPENED("season_notification_opened"),
 }
 
 /// Property keys.
@@ -88,6 +94,9 @@ object AnalyticsProp {
     /** `recipe_viewed`: the recipe slug, and whether the method was locked. */
     const val RECIPE = "recipe"
     const val LOCKED = "locked"
+    /** `season_item_tapped`: the slug, and which block of the Season tab. */
+    const val PRODUCT = "product"
+    const val BLOCK = "block"
     // On every event, added by Observability.capture.
     const val IS_MEMBER = "is_member"
     const val PLATFORM = "platform"

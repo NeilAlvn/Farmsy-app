@@ -8,6 +8,7 @@ import app.farmsy.android.core.LocationHelper
 import app.farmsy.android.core.PreferencesSync
 import app.farmsy.android.core.FarmLinks
 import app.farmsy.android.core.PurchaseStore
+import app.farmsy.android.core.SeasonNotice
 import app.farmsy.android.core.TrialReminder
 import app.farmsy.android.core.PushRegistrar
 import app.farmsy.android.core.SearchRadius
@@ -50,6 +51,7 @@ class FarmsyApp : Application() {
         Haptics.init(this)
         PurchaseStore.configure(this)
         TrialReminder.rearm(this)
+        SeasonNotice.rearm(this)
         session = SessionStore(appScope)
         farms = FarmsStore(appScope)
         preferences = PreferencesSync(this, appScope, session, farms).also { it.start() }

@@ -382,4 +382,20 @@
     <string name="pw_no_commitment">Sans engagement, résiliable à tout moment</string>
     <string name="pw_skip_trial">Passer l’essai – payer moins</string>
     <string name="pw_skip_trial_price_arg">%1$s / an, sans essai gratuit</string>
+    <string name="recipes_search">Chercher des recettes ou des produits</string>
+    <!-- Season tab -->
+    <string name="season">Saison</string>
+    <string name="season_just_in">Tout juste arrivé</string>
+    <string name="season_nearly_over">Bientôt fini</string>
+    <string name="season_most_viewed">Les plus vus cette semaine</string>
+    <string name="season_cook">Cuisiner avec la saison</string>
+    <string name="season_at_farms">Dans les fermes près de chez vous</string>
+    <string name="season_recipe">Recette</string>
+    <string name="season_week">Semaine %1$d · %2$s</string>
+    <string name="season_load_failed">Impossible de charger cette page.</string>
+    <string name="season_notice_title_arg">De saison : %1$s</string>
+    <string name="season_notice_body">Découvrez ce qui est frais cette semaine dans les fermes près de chez vous.</string>
+    <string name="season_notice_body_one">1 ferme près de chez vous en propose</string>
+    <string name="season_notice_body_arg">%1$d fermes près de chez vous en proposent</string>
+    <string name="season_notice_toggle">Conseil de saison hebdomadaire</string>
 </resources>

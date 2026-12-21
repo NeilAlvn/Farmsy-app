@@ -26,6 +26,8 @@ final class PushRegistrar {
 
     /// A farm a notification tap asked for. The shell opens it and clears it.
     var pendingOsmId: String?
+    /// A season notification tap (its product slug). The shell opens the Season tab.
+    var pendingSeason: String?
 
     private var deviceToken: String?
     private var accessToken: String?
@@ -91,7 +93,7 @@ final class PushRegistrar {
         request.httpBody = try? JSONSerialization.data(withJSONObject: [
             "platform": "ios",
             "token": deviceToken,
-            "locale": Locale.current.language.languageCode?.identifier ?? "en",
+            "locale": appLanguage,
         ])
         guard let (_, resp) = try? await URLSession.shared.data(for: request),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return }
@@ -139,8 +141,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         [.banner, .sound]
     }
 
-    /// A tap opens the farm the alert was about (`osmId` rides in the payload).
+    /// A tap opens the farm the alert was about (`osmId` rides in the payload),
+    /// or the Season tab for the weekly season notification.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        if let slug = response.notification.request.content.userInfo[SeasonNotice.payloadKey] as? String {
+            await MainActor.run { PushRegistrar.shared.pendingSeason = slug }
+        }
         if let osmId = response.notification.request.content.userInfo["osmId"] as? String {
             await MainActor.run { PushRegistrar.shared.pendingOsmId = osmId }
         }

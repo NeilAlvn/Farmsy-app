@@ -34,6 +34,11 @@
             android:name=".core.TrialReminderReceiver"
             android:exported="false" />
 
+        <!-- Weekly "in season now" notification, Saturday 09:30 (SeasonNotice). -->
+        <receiver
+            android:name=".core.SeasonNoticeReceiver"
+            android:exported="false" />
+
         <!-- Push: FCM token rotation and foreground messages. -->
         <service
             android:name=".core.FarmsyMessagingService"

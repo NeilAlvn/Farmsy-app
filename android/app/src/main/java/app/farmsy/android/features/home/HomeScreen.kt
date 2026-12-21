@@ -289,7 +289,7 @@ fun HomeScreen() {
             }
 
             // MARK: Available near you
-            SectionHeader(stringResource(R.string.available_near_you), stringResource(R.string.shopping) to { shell.showTab(AppTab.SHOPPING) })
+            SectionHeader(stringResource(R.string.available_near_you), stringResource(R.string.shopping) to { shell.openShoppingList() })
             when {
                 location == null -> InfoCard(
                     Icons.Filled.LocationOff, stringResource(R.string.where_are_you), stringResource(R.string.allow_location_to_see),

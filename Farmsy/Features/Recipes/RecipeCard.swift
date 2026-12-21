@@ -7,12 +7,12 @@ struct RecipeCard: View {
     let locked: Bool
     var width: CGFloat? = nil
 
-    private let lang = Locale.current.language.languageCode?.identifier ?? "nl"
+    private let lang = appLanguage
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
             ZStack(alignment: .topTrailing) {
-                RecipeImage(url: recipe.imageURL)
+                RecipeImage(url: recipe.thumbURL)
                 if locked {
                     Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
                         .padding(6).glassSurface(Circle()).padding(Space.s2)
