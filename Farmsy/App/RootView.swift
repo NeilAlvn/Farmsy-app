@@ -19,6 +19,7 @@ struct RootView: View {
             if !splashDone || !session.isBootstrapped {
                 SplashView { splashDone = true }
                     .transition(.opacity)
+                    .onAppear { Observability.screen("splash") }
             } else if session.isAuthenticated || didFinishOnboarding {
                 AppShell()
                     .transition(.opacity)

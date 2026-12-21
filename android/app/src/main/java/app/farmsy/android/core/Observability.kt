@@ -45,6 +45,12 @@ object Observability {
         }
     }
 
+    /// A readable `$screen` event ("map", "farm_detail", "onboarding_welcome").
+    /// Call it with whatever is frontmost, including when a sheet closes.
+    fun screen(name: String) {
+        if (Backend.POSTHOG_KEY.isNotEmpty()) PostHog.screen(name)
+    }
+
     /// Tie analytics + crash reports to the signed-in user (Supabase id).
     fun identify(userId: String) {
         if (Backend.POSTHOG_KEY.isNotEmpty()) PostHog.identify(userId)
