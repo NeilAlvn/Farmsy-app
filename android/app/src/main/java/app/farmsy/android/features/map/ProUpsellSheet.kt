@@ -332,7 +332,8 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
                             ctaLabel, style = geist(17.sp, FontWeight.SemiBold),
                             color = FarmsyColors.ink, textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().clip(CircleShape)
-                                .background(FarmsyColors.sunGradient)
+                                // Solid pumpkin: the one warm colour on a green page, no gradient.
+                                .background(FarmsyColors.pumpkin)
                                 // No second launch while the Play sheet is already on its way.
                                 .clickable(enabled = !isPurchasing) {
                                     if (Haptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

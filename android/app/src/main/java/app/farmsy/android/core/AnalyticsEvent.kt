@@ -163,7 +163,7 @@ object AnalyticsValue {
     /// `plan` on plan_tapped and purchase_completed.
     /// `variant` on the paywall events. Change it with every paywall change, so
     /// PostHog can put the old and the new side by side. No framework: one string.
-    const val PAYWALL_VARIANT = "v2-one-plan"
+    const val PAYWALL_VARIANT = "v3-solid-pumpkin"
 
     enum class Plan(val key: String) {
         YEARLY("yearly"),

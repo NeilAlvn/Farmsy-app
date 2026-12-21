@@ -173,7 +173,7 @@ enum AnalyticsValue {
 
     /// `variant` on the paywall events. Change it with every paywall change, so
     /// PostHog can put the old and the new side by side. No framework: one string.
-    static let paywallVariant = "v2-one-plan"
+    static let paywallVariant = "v3-solid-pumpkin"
 
     /// `store` on purchase_completed.
     enum Store: String {

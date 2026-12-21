@@ -356,8 +356,8 @@ struct ProUpsellSheet: View {
             Text(label).font(.ui(17, .semibold))
                 .foregroundStyle(Color.ink)
                 .frame(maxWidth: .infinity).padding(.vertical, 17)
-                .background(LinearGradient.sun, in: Capsule())
-                .shadow(color: Color.pumpkin.opacity(0.35), radius: 12, y: 8)
+                // Solid pumpkin: the one warm colour on a green page, no gradient or glow.
+                .background(Color.pumpkin, in: Capsule())
         }
         .buttonStyle(.plain)
     }
