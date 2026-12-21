@@ -30,6 +30,16 @@ struct Recipe: Decodable, Identifiable, Sendable, Equatable {
             : URL(string: "\(Backend.supabaseURL.absoluteString)/storage/v1/object/public/\(p)")
     }
 
+    /// The small version for cards in a list: same path with `/full/` swapped
+    /// for `/card/` (480×360 WebP next to the 1200×900 one), so a grid of 1000
+    /// recipes never downloads detail-size photos. Other paths fall back to the
+    /// one image there is.
+    var thumbURL: URL? {
+        guard let p = imagePath, p.contains("/full/") else { return imageURL }
+        var r = self; r.imagePath = p.replacingOccurrences(of: "/full/", with: "/card/")
+        return r.imageURL
+    }
+
     func title(lang: String) -> String { title[lang] ?? title["nl"] ?? slug }
 }
 
@@ -65,11 +75,24 @@ struct RecipeFilter: Equatable {
     var vegetarian = false
     var quick = false
     var course: String? = nil
+    /// Free text from the search field. While set, it searches every recipe
+    /// (title in any language, or a product it uses) and the segment and course
+    /// step aside: someone typing "pompoen" wants every pumpkin recipe.
+    var query = ""
 
     var showsCourses: Bool { segment == .inSeason || segment == .dishes }
 
     func apply(_ all: [Recipe], month: Int) -> [Recipe] {
-        all.filter { r in
+        let q = ProductMatch.fold(query.trimmingCharacters(in: .whitespaces))
+        if !q.isEmpty {
+            return all.filter { r in
+                if vegetarian, !r.vegetarian { return false }
+                if quick, (r.minutes ?? .max) >= 30 { return false }
+                return r.title.values.contains { ProductMatch.fold($0).contains(q) }
+                    || r.productIds.contains { ProductMatch.fold($0).contains(q) }
+            }
+        }
+        return all.filter { r in
             switch segment {
             case .inSeason: guard r.kind == .dish, r.months.contains(month) else { return false }
             case .dishes: guard r.kind == .dish else { return false }

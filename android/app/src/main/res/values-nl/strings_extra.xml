@@ -362,4 +362,5 @@
     <string name="n_recipes_arg">%1$d recepten</string>
     <string name="recipes_for_what_farms_sell_arg">%1$d recepten voor wat de boeren verkopen</string>
     <string name="n_in_season_now_arg">%1$d nu in het seizoen</string>
+    <string name="recipes_search">Zoek recepten of producten</string>
 </resources>

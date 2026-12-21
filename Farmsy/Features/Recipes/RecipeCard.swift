@@ -12,7 +12,7 @@ struct RecipeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
             ZStack(alignment: .topTrailing) {
-                RecipeImage(url: recipe.imageURL)
+                RecipeImage(url: recipe.thumbURL)
                 if locked {
                     Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
                         .padding(6).glassSurface(Circle()).padding(Space.s2)

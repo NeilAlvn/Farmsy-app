@@ -42,7 +42,7 @@ fun RecipeCard(recipe: Recipe, locked: Boolean, modifier: Modifier = Modifier) {
     val lang = Locale.getDefault().language
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s2)) {
         Box(Modifier.fillMaxWidth()) {
-            RecipeImage(recipe.imageUrl, Radius.tile)
+            RecipeImage(recipe.thumbUrl, Radius.tile)
             if (locked) {
                 Box(Modifier.align(Alignment.TopEnd).padding(Space.s2).glassSurface(CircleShape).padding(6.dp)) {
                     Icon(Icons.Filled.Lock, stringResource(R.string.locked), tint = FarmsyColors.ink, modifier = Modifier.size(12.dp))
