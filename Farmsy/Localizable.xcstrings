@@ -19047,6 +19047,116 @@
           }
         }
       }
+    },
+    "In season now: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt Saison: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De saison : %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu in seizoen: %@"
+          }
+        }
+      }
+    },
+    "See what's fresh at farms near you this week.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieh nach, was diese Woche frisch bei Höfen in deiner Nähe ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Découvrez ce qui est frais cette semaine dans les fermes près de chez vous."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kijk wat er deze week vers is bij boeren bij jou in de buurt."
+          }
+        }
+      }
+    },
+    "1 farm near you has it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Hof in deiner Nähe hat es"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ferme près de chez vous en propose"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 boerderij bij jou in de buurt heeft het"
+          }
+        }
+      }
+    },
+    "%lld farms near you have it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Höfe in deiner Nähe haben es"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fermes près de chez vous en proposent"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld boerderijen bij jou in de buurt hebben het"
+          }
+        }
+      }
+    },
+    "Weekly season tip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wöchentlicher Saisontipp"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conseil de saison hebdomadaire"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wekelijkse seizoenstip"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

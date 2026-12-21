@@ -64,6 +64,10 @@ enum AnalyticsEvent: String, CaseIterable {
     case recipeViewed = "recipe_viewed"
     /// Something on the Season tab was tapped: `product` (product or recipe slug) and `block`.
     case seasonItemTapped = "season_item_tapped"
+    /// The weekly "in season now" local notification was queued. `product` is the slug.
+    case seasonNotificationScheduled = "season_notification_scheduled"
+    /// That notification was tapped. `product` is the slug.
+    case seasonNotificationOpened = "season_notification_opened"
 }
 
 /// Property keys.
