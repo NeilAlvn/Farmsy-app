@@ -174,16 +174,17 @@ final class PurchaseStore {
     /// anonymous id, which the webhook cannot grant. We still re-assert `logIn`
     /// right before buying, because the identify() fired at auth time can lose the
     /// race with the user reaching this button.
-    func purchase(_ package: Package?, userId: UUID) async -> Bool {
+    func purchase(_ package: Package?, userId: UUID, source: String = "unknown") async -> Bool {
         guard let package else {
             purchaseError = String(localized: "Membership isn't available right now. Please try again later.")
             Observability.capture(.purchaseFailed,
-                                  [AnalyticsProp.reason: AnalyticsValue.Reason.productUnavailable.rawValue])
+                                  [AnalyticsProp.reason: AnalyticsValue.Reason.productUnavailable.rawValue,
+                                   AnalyticsProp.source: source])
             return false
         }
         // The tap, before the store sheet appears.
         let plan = Self.plan(for: package)
-        Observability.capture(.planTapped, [AnalyticsProp.plan: plan])
+        Observability.capture(.planTapped, [AnalyticsProp.plan: plan, AnalyticsProp.source: source])
         if Purchases.shared.appUserID != userId.uuidString {
             _ = try? await Purchases.shared.logIn(userId.uuidString)
         }
@@ -195,12 +196,14 @@ final class PurchaseStore {
             let result = try await Purchases.shared.purchase(package: package)
             if result.userCancelled {
                 Observability.capture(.purchaseFailed,
-                                      [AnalyticsProp.reason: AnalyticsValue.Reason.cancelled.rawValue])
+                                      [AnalyticsProp.reason: AnalyticsValue.Reason.cancelled.rawValue,
+                                       AnalyticsProp.plan: plan, AnalyticsProp.source: source])
                 return false
             }
             Observability.capture(.purchaseCompleted,
                                   [AnalyticsProp.plan: plan,
-                                   AnalyticsProp.store: AnalyticsValue.Store.appStore.rawValue])
+                                   AnalyticsProp.store: AnalyticsValue.Store.appStore.rawValue,
+                                   AnalyticsProp.source: source])
             if let end = result.customerInfo.entitlements.active.values
                 .first(where: { $0.periodType == .trial })?.expirationDate {
                 let price = package.storeProduct.localizedPriceString
@@ -210,7 +213,8 @@ final class PurchaseStore {
         } catch {
             purchaseError = error.localizedDescription
             Observability.capture(.purchaseFailed,
-                                  [AnalyticsProp.reason: Self.failureReason(error).rawValue])
+                                  [AnalyticsProp.reason: Self.failureReason(error).rawValue,
+                                   AnalyticsProp.plan: plan, AnalyticsProp.source: source])
             return false
         }
     }

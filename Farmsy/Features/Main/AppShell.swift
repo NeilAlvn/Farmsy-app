@@ -310,21 +310,13 @@ struct AppShell: View {
     /// above is presenting it — never duplicated, so there's still exactly one
     /// `ProUpsellSheet` and no risk of double-firing its analytics.
     ///
-    /// It is also the one place `paywall_viewed` is captured. Call sites used to
-    /// capture it themselves, which reported a paywall for signed-out taps that
-    /// actually got the sign-in sheet, and reported nothing at all for the four
-    /// entry points that never had a capture. `onAppear` runs once per
-    /// presentation, so one shown paywall is one event.
+    /// `paywall_viewed` is captured by the sheet itself (with `trigger` + `source`).
     private func plusSheetContent() -> some View {
         ProUpsellSheet(trigger: plusTrigger)
             .presentationDetents([.fraction(0.92)])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(Radius.sheet)
             .sheet(isPresented: showAuthInPlus) { AuthView() }
-            .onAppear {
-                guard let trigger = plusTrigger else { return }
-                Observability.capture(.paywallViewed, [AnalyticsProp.trigger: trigger.rawValue])
-            }
     }
 
     /// Farm cards open for everyone, signed out included. Opening a farm from

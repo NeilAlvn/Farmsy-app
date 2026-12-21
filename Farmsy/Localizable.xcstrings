@@ -18827,6 +18827,314 @@
           }
         }
       }
+    },
+    "Recipes for what the farms sell now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Rezepte für das, was die Höfe jetzt verkaufen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Recipes for what the farms sell now."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Des recettes pour ce que les fermes vendent en ce moment."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recepten voor wat de boeren nu verkopen."
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Heute"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aujourd’hui"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vandaag"
+          }
+        }
+      }
+    },
+    "Every recipe opens. Nothing to pay today.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alle Rezepte werden freigeschaltet. Heute zahlst du nichts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Every recipe opens. Nothing to pay today."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Toutes les recettes s’ouvrent. Rien à payer aujourd’hui."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle recepten gaan open. Vandaag betaal je niets."
+          }
+        }
+      }
+    },
+    "We remind you the trial is ending.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wir erinnern dich, dass dein Test bald endet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "We remind you the trial is ending."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "On te prévient que ton essai se termine."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We laten je weten dat je proefperiode bijna afloopt."
+          }
+        }
+      }
+    },
+    "Your year starts at %@. Cancel any time before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein Jahr beginnt für %@. Vorher jederzeit kündbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Your year starts at %@. Cancel any time before."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ton année commence à %@. Résiliable à tout moment avant."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je jaar begint voor %@. Daarvoor kun je altijd opzeggen."
+          }
+        }
+      }
+    },
+    "Seasonal dishes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Saisonale Gerichte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Seasonal dishes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Plats de saison"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seizoensgerechten"
+          }
+        }
+      }
+    },
+    "Made with what the farms sell this month.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mit dem, was die Höfe diesen Monat verkaufen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Made with what the farms sell this month."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Avec ce que les fermes vendent ce mois-ci."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met wat de boeren deze maand verkopen."
+          }
+        }
+      }
+    },
+    "Jars, freezing and drying, step by step.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Einkochen, Einfrieren und Trocknen, Schritt für Schritt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Jars, freezing and drying, step by step."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bocaux, congélation et séchage, pas à pas."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inmaken, invriezen en drogen, stap voor stap."
+          }
+        }
+      }
+    },
+    "Keep your farm haul fresh for longer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "So bleibt dein Hofeinkauf länger frisch."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Keep your farm haul fresh for longer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Garde tes achats à la ferme frais plus longtemps."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Houd je boerderijboodschappen langer vers."
+          }
+        }
+      }
+    },
+    "How your free trial works": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "So funktioniert dein kostenloser Test"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "How your free trial works"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Comment marche ton essai gratuit"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zo werkt je gratis proefperiode"
+          }
+        }
+      }
+    },
+    "What membership opens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das bekommst du als Mitglied"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "What membership opens"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ce que l’abonnement ouvre"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit krijg je als lid"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

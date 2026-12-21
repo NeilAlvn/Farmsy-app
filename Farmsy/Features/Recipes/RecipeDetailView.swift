@@ -52,7 +52,6 @@ struct RecipeDetailView: View {
                 // The app's root presenter can't show sign-in above this sheet; present it here.
                 .environment(\.requestAuth, { showAuth = true })
                 .sheet(isPresented: $showAuth) { AuthView() }
-                .onAppear { Observability.capture(.paywallViewed, [AnalyticsProp.trigger: AnalyticsValue.Trigger.recipe.rawValue]) }
         }
     }
 
