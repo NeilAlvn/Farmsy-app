@@ -42,16 +42,11 @@ struct DiscoverScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(String(localized: "Discover"))
-                .padding(.top, Space.s2)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.s2) {
-                    ForEach(Tab.allCases) { t in
-                        Chip(label: t.title, selected: tab == t) { tab = t }
-                    }
-                }
                 .padding(.horizontal, Space.s4)
-            }
-            .padding(.bottom, Space.s3)
+            StretchySegmentedControl(Tab.allCases, selection: $tab) { $0.title }
+                .padding(.horizontal, Space.s4)
+                .padding(.top, Space.s4)
+                .padding(.bottom, Space.s4)
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: Space.s2) {
                     switch tab {
