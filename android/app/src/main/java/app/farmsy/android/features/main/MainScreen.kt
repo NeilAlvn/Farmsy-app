@@ -37,7 +37,7 @@ import app.farmsy.android.features.map.ProUpsellSheet
 import app.farmsy.android.features.community.CommunityScreen
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.blur
-import app.farmsy.android.features.shopping.ShoppingScreen
+import app.farmsy.android.features.season.SeasonScreen
 import app.farmsy.android.ui.theme.Radius
 import app.farmsy.android.ui.theme.Space
 import app.farmsy.android.ui.theme.TabBarInset
@@ -108,6 +108,7 @@ import app.farmsy.android.LocalRequestAuth
 import app.farmsy.android.LocalFarms
 import app.farmsy.android.LocalFavorites
 import app.farmsy.android.LocalSession
+import app.farmsy.android.LocalTrip
 import app.farmsy.android.R
 import app.farmsy.android.core.FarmLinks
 import app.farmsy.android.core.PushRegistrar
@@ -137,7 +138,7 @@ private enum class SheetRoute { FARM, TRIPS }
 /// folded map, a seedling, a pot. Outline at rest, solid when selected.
 enum class AppTab(@StringRes val titleRes: Int, @DrawableRes val iconRes: Int, @DrawableRes val fillRes: Int) {
     HOME(R.string.home, R.drawable.ic_tab_home, R.drawable.ic_tab_home_fill),
-    SHOPPING(R.string.shopping, R.drawable.ic_tab_shopping, R.drawable.ic_tab_shopping_fill),
+    SEASON(R.string.season, R.drawable.ic_tab_season, R.drawable.ic_tab_season_fill),
     MAP(R.string.map, R.drawable.ic_tab_map, R.drawable.ic_tab_map_fill),
     DISCOVER(R.string.discover, R.drawable.ic_tab_discover, R.drawable.ic_tab_discover_fill),
     RECIPES(R.string.recipes, R.drawable.ic_tab_recipes, R.drawable.ic_tab_recipes_fill),
@@ -157,6 +158,8 @@ class ShellActions(
     val openPlus: (AnalyticsValue.Trigger) -> Unit = {},
     /// A product page, by shopping id or seasonal slug.
     val openProduct: (String) -> Unit = {},
+    /// The shopping list, which lives in the trip planner.
+    val openShoppingList: () -> Unit = {},
 )
 
 val LocalShell = staticCompositionLocalOf { ShellActions() }
@@ -310,6 +313,7 @@ fun MainScreen() {
         Observability.capture(AnalyticsEvent.MENU_OPENED, mapOf(AnalyticsProp.SOURCE to source.key))
     }
 
+    val trip = LocalTrip.current
     val shell = remember {
         ShellActions(
             openFarm = { openFarm(it, AnalyticsValue.Source.WHATS_NEW) },
@@ -323,6 +327,7 @@ fun MainScreen() {
             openCommunity = { showProfile = false; showCommunity = true },
             openPlus = { trigger -> plusTrigger = trigger; showPlus = true },
             openProduct = { productSlug = it },
+            openShoppingList = { trip.openListOnAppear = true; requireAuth(AnalyticsValue.Trigger.TRIPS) { route = SheetRoute.TRIPS } },
         )
     }
 
@@ -487,7 +492,7 @@ fun MainScreen() {
             ) { page ->
                 when (AppTab.entries[page]) {
                     AppTab.HOME -> HomeScreen()
-                    AppTab.SHOPPING -> ShoppingScreen()
+                    AppTab.SEASON -> SeasonScreen()
                     AppTab.MAP -> MapScreen(onOpenFarm = { openFarm(it, AnalyticsValue.Source.MAP_PIN) }, focusPin = focusPin, bottomInset = TabBarInset.content)
                     AppTab.DISCOVER -> DiscoverScreen()
                     AppTab.RECIPES -> RecipesScreen()
@@ -545,6 +550,7 @@ fun MainScreen() {
                 openCommunity = shell.openCommunity,
                 openPlus = { close(); shell.openPlus(it) },
                 openProduct = { close(); shell.openProduct(it) },
+                openShoppingList = { close(); shell.openShoppingList() },
             )
         }
         ModalBottomSheet(

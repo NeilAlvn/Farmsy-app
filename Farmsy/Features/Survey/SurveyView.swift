@@ -46,7 +46,7 @@ struct SurveyView: View {
 
     private var locale: String {
         SurveyAPI.clampLocale(language.current == .system
-            ? (Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "en")
+            ? appLanguage
             : language.current.rawValue)
     }
 

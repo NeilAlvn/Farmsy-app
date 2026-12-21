@@ -54,7 +54,7 @@ struct FarmProductsSection: View {
                         // Close the card before switching tabs: it is a sheet
                         // over the map, so switching underneath it left the
                         // Shopping tab hidden behind an open farm card.
-                        if allOnList { dismiss(); shell.showTab(.shopping) }
+                        if allOnList { dismiss(); shell.openShoppingList() }
                     }
                     .buttonStyle(PillButtonStyle(.text, size: .small))
                 }

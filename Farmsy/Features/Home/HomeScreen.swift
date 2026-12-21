@@ -170,7 +170,7 @@ struct HomeScreen: View {
 
     private var recipeTeaser: some View {
         let month = Calendar.current.component(.month, from: Date())
-        let lang = Locale.current.language.languageCode?.identifier ?? "nl"
+        let lang = appLanguage
         return Button { Haptics.tap(); shell.showTab(.recipes) } label: {
             HStack(spacing: Space.s3) {
                 Image(systemName: "fork.knife")
@@ -209,7 +209,7 @@ struct HomeScreen: View {
     @ViewBuilder
     private var availableSection: some View {
         SectionHeader(title: String(localized: "Available near you"),
-                      action: (String(localized: "Shopping"), { shell.showTab(.shopping) }))
+                      action: (String(localized: "Shopping"), { shell.openShoppingList() }))
         if location == nil {
             locationCard
         } else if !nearbyReady {

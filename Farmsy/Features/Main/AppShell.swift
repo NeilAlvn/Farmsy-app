@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// Five tabs, one floating pill: Home · Shopping · Map · Discover · Recipes.
+/// Five tabs, one floating pill: Home · Season · Map · Discover · Recipes.
 /// The menu drawer opens from the Home header avatar (Community lives in it). Sheets that any tab can raise — the farm
 /// card, sign-in, the trip planner, the membership sheet — live here once, and
 /// screens reach them through `ShellActions` in the environment.
 enum AppTab: String, CaseIterable, Identifiable {
-    case home, shopping, map, discover, recipes
+    case home, season, map, discover, recipes
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .home: String(localized: "Home")
-        case .shopping: String(localized: "Shopping")
+        case .season: String(localized: "Season")
         case .map: String(localized: "Map")
         case .discover: String(localized: "Discover")
         case .recipes: String(localized: "Recipes")
@@ -38,6 +38,8 @@ struct ShellActions {
     var openPlus: (AnalyticsValue.Trigger) -> Void = { _ in }
     /// A product page, by shopping id or seasonal slug.
     var openProduct: (String) -> Void = { _ in }
+    /// The shopping list, which lives in the trip planner.
+    var openShoppingList: () -> Void = {}
 }
 
 private struct ShellActionsKey: EnvironmentKey {
@@ -56,6 +58,7 @@ struct ProductRoute: Identifiable { let slug: String; var id: String { slug } }
 struct AppShell: View {
     @Environment(SessionStore.self) private var session
     @Environment(FarmsStore.self) private var farms
+    @Environment(TripStore.self) private var trip
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var tab: AppTab = .home
@@ -96,7 +99,8 @@ struct AppShell: View {
             },
             openCommunity: { closeRootSheets(); showProfile = false; showCommunity = true },
             openPlus: { trigger in plusTrigger = trigger; showPlus = true },
-            openProduct: { productSlug = ProductRoute(slug: $0) })
+            openProduct: { productSlug = ProductRoute(slug: $0) },
+            openShoppingList: { trip.openListOnAppear = true; requireAuth(.trips) { showTrips = true } })
     }
 
     /// The shell actions as Community sees them: anything that presents or
@@ -125,7 +129,7 @@ struct AppShell: View {
                             Observability.capture(.menuOpened, [AnalyticsProp.source: AnalyticsValue.MenuSource.swipe.rawValue])
                         }
                     })
-                ShoppingScreen().tag(AppTab.shopping).toolbar(.hidden, for: .tabBar)
+                SeasonScreen().tag(AppTab.season).toolbar(.hidden, for: .tabBar)
                 MapScreen(onOpenFarm: { openFarm($0, source: .mapPin) }, focusPin: flyTarget).tag(AppTab.map).toolbar(.hidden, for: .tabBar)
                 DiscoverScreen().tag(AppTab.discover).toolbar(.hidden, for: .tabBar)
                 RecipesScreen().tag(AppTab.recipes).toolbar(.hidden, for: .tabBar)

@@ -88,6 +88,7 @@ import app.farmsy.android.ui.theme.FarmsyColors
 import app.farmsy.android.ui.theme.Radius
 import app.farmsy.android.ui.theme.ScreenHeader
 import app.farmsy.android.ui.theme.SearchField
+import app.farmsy.android.ui.theme.StretchySegmentedControl
 import app.farmsy.android.ui.theme.SectionHeader
 import app.farmsy.android.ui.theme.Space
 import app.farmsy.android.ui.theme.TabBarInset
@@ -155,6 +156,7 @@ fun DiscoverScreen() {
     val hasFullAccess = profile?.hasFullAccess == true
     val allRecipes by RecipesStore.all.collectAsState()
     var farmQuery by remember { mutableStateOf("") }
+    val searchingFarms = farmQuery.isNotBlank()
     var farmChips by remember { mutableStateOf(setOf<FarmChip>()) }
 
     /// Posts from the last thirty days, newest first. A week was the intent,
@@ -390,9 +392,8 @@ fun DiscoverScreen() {
     fun LazyListScope.farmsTab() {
         item {
             Column {
-                SearchField(farmQuery, { farmQuery = it }, stringResource(R.string.farms_search_placeholder))
                 Row(
-                    Modifier.padding(vertical = Space.s3).horizontalScroll(rememberScrollState()),
+                    Modifier.padding(bottom = Space.s3).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(Space.s2),
                 ) {
                     FarmChip.entries.forEach { chip ->
@@ -436,11 +437,15 @@ fun DiscoverScreen() {
 
     Column(Modifier.fillMaxSize().background(FarmsyColors.cream).statusBarsPadding()) {
         ScreenHeader(stringResource(R.string.discover))
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(start = Space.s4, end = Space.s4, bottom = Space.s3),
-            horizontalArrangement = Arrangement.spacedBy(Space.s2),
+        // Search on top and the stretchy segments, as on Recipes. Typing searches farms from any tab.
+        Column(
+            Modifier.padding(start = Space.s4, end = Space.s4, bottom = Space.s4),
+            verticalArrangement = Arrangement.spacedBy(Space.s4),
         ) {
-            DiscoverTab.entries.forEach { t -> Chip(stringResource(t.labelRes), selected = tab == t) { tab = t } }
+            SearchField(farmQuery, { farmQuery = it }, stringResource(R.string.farms_search_placeholder))
+            if (!searchingFarms) {
+                StretchySegmentedControl(DiscoverTab.entries, tab, { tab = it }) { stringResource(it.labelRes) }
+            }
         }
         PullToRefreshBox(
             isRefreshing = refreshing,
@@ -452,7 +457,7 @@ fun DiscoverScreen() {
                 verticalArrangement = Arrangement.spacedBy(Space.s2),
                 contentPadding = PaddingValues(bottom = TabBarInset.content),
             ) {
-                when (tab) {
+                when (if (searchingFarms) DiscoverTab.FARMS else tab) {
                     DiscoverTab.SEASON -> {
                         if (seasonItems.isEmpty()) {
                             item { SeasonLoading() }

@@ -661,8 +661,9 @@ struct ExpandableText: View {
     @State private var width: CGFloat = 0
 
     private let font = UIFont(name: "Geist-Regular", size: 15) ?? .systemFont(ofSize: 15)
-    private let moreLabel = "  … View more"
-    private let lessLabel = "  View less"
+    // String(localized:) — a plain String handed to Text is shown verbatim.
+    private let moreLabel = String(localized: "  … View more")
+    private let lessLabel = String(localized: "  View less")
 
     var body: some View {
         content

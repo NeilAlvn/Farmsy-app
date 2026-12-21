@@ -363,4 +363,14 @@
     <string name="recipes_for_what_farms_sell_arg">%1$d recettes pour ce que vendent les fermes</string>
     <string name="n_in_season_now_arg">%1$d de saison en ce moment</string>
     <string name="recipes_search">Chercher des recettes ou des produits</string>
+    <!-- Season tab -->
+    <string name="season">Saison</string>
+    <string name="season_just_in">Tout juste arrivé</string>
+    <string name="season_nearly_over">Bientôt fini</string>
+    <string name="season_most_viewed">Les plus vus cette semaine</string>
+    <string name="season_cook">Cuisiner avec la saison</string>
+    <string name="season_at_farms">Dans les fermes près de chez vous</string>
+    <string name="season_recipe">Recette</string>
+    <string name="season_week">Semaine %1$d · %2$s</string>
+    <string name="season_load_failed">Impossible de charger cette page.</string>
 </resources>

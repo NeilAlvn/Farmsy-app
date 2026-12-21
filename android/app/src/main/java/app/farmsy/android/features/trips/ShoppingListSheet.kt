@@ -53,7 +53,6 @@ import app.farmsy.android.core.FarmPin
 import app.farmsy.android.core.LanguageStore
 import app.farmsy.android.core.ShoppingItems
 import app.farmsy.android.core.ShoppingPlanner
-import app.farmsy.android.features.shopping.LockedSample
 import app.farmsy.android.ui.theme.FarmsyColors
 import app.farmsy.android.ui.theme.PrimaryButton
 import app.farmsy.android.ui.theme.card

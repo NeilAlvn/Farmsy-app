@@ -22,7 +22,7 @@ struct RecipeDetailView: View {
     @State private var showAuth = false
     @State private var viewed = false
 
-    private let lang = Locale.current.language.languageCode?.identifier ?? "nl"
+    private let lang = appLanguage
     private func text(_ d: [String: String]) -> String { d[lang] ?? d["nl"] ?? d.values.first ?? "" }
 
     var body: some View {
@@ -134,6 +134,7 @@ struct RecipeDetailView: View {
         viewed = true
         Observability.capture(.recipeViewed, [AnalyticsProp.recipe: recipe.slug,
                                               AnalyticsProp.locked: String(detail?.body == nil)])
+        ProductInterest.bump(recipe.productIds, kind: .recipe)
     }
 }
 
