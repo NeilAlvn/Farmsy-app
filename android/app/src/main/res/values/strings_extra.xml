@@ -364,4 +364,17 @@
     <string name="n_recipes_arg">%1$d recipes</string>
     <string name="recipes_for_what_farms_sell_arg">%1$d recipes for what the farms sell</string>
     <string name="n_in_season_now_arg">%1$d in season now</string>
+    <!-- Paywall (recipes only, 2026-12) -->
+    <string name="pw_hero_sub">Recipes for what the farms sell now.</string>
+    <string name="pw_trial_title">How your free trial works</string>
+    <string name="pw_what_title">What membership opens</string>
+    <string name="pw_step_today">Every recipe opens. Nothing to pay today.</string>
+    <string name="pw_step_remind">We remind you the trial is ending.</string>
+    <string name="pw_step_charge_arg">Your year starts at %1$s. Cancel any time before.</string>
+    <string name="pw_row_dishes">Seasonal dishes</string>
+    <string name="pw_row_dishes_sub">Made with what the farms sell this month.</string>
+    <string name="pw_row_preserve">Preserving</string>
+    <string name="pw_row_preserve_sub">Jars, freezing and drying, step by step.</string>
+    <string name="pw_row_store">Storing</string>
+    <string name="pw_row_store_sub">Keep your farm haul fresh for longer.</string>
 </resources>

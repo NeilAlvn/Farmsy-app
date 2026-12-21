@@ -162,15 +162,15 @@ class PurchaseStore {
     /// anonymous id, which the webhook cannot grant. We still re-assert `logIn`
     /// immediately before buying, because the identify() fired at auth time can
     /// lose the race with the user reaching this button.
-    suspend fun purchase(activity: Activity, pkg: Package?, userId: String): Boolean {
+    suspend fun purchase(activity: Activity, pkg: Package?, userId: String, source: String = "unknown"): Boolean {
         if (pkg == null) {
             _purchaseError.value = "unavailable"
-            Observability.capture(AnalyticsEvent.PURCHASE_FAILED, mapOf(AnalyticsProp.REASON to AnalyticsValue.Reason.PRODUCT_UNAVAILABLE.key))
+            Observability.capture(AnalyticsEvent.PURCHASE_FAILED, mapOf(AnalyticsProp.REASON to AnalyticsValue.Reason.PRODUCT_UNAVAILABLE.key, AnalyticsProp.SOURCE to source))
             return false
         }
         // The tap, before the Play sheet appears.
         val plan = planOf(pkg)
-        Observability.capture(AnalyticsEvent.PLAN_TAPPED, mapOf(AnalyticsProp.PLAN to plan))
+        Observability.capture(AnalyticsEvent.PLAN_TAPPED, mapOf(AnalyticsProp.PLAN to plan, AnalyticsProp.SOURCE to source))
         if (enabled && Purchases.sharedInstance.appUserID != userId) {
             runCatching { Purchases.sharedInstance.awaitLogIn(userId) }
         }
@@ -182,14 +182,14 @@ class PurchaseStore {
             )
             Observability.capture(
                 AnalyticsEvent.PURCHASE_COMPLETED,
-                mapOf(AnalyticsProp.PLAN to plan, AnalyticsProp.STORE to AnalyticsValue.Store.PLAY_STORE.key),
+                mapOf(AnalyticsProp.PLAN to plan, AnalyticsProp.STORE to AnalyticsValue.Store.PLAY_STORE.key, AnalyticsProp.SOURCE to source),
             )
             result.customerInfo.entitlements.active.values
                 .firstOrNull { it.periodType == PeriodType.TRIAL }?.expirationDate
                 ?.let { TrialReminder.schedule(activity, it.time, pkg.product.price.formatted) }
             true
         } catch (e: Exception) {
-            Observability.capture(AnalyticsEvent.PURCHASE_FAILED, mapOf(AnalyticsProp.REASON to failureReason(e).key))
+            Observability.capture(AnalyticsEvent.PURCHASE_FAILED, mapOf(AnalyticsProp.REASON to failureReason(e).key, AnalyticsProp.PLAN to plan, AnalyticsProp.SOURCE to source))
             // A user-cancelled purchase isn't an error worth surfacing.
             if (e is PurchasesException && e.code == PurchasesErrorCode.PurchaseCancelledError) {
                 false

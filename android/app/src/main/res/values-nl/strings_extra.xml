@@ -362,4 +362,17 @@
     <string name="n_recipes_arg">%1$d recepten</string>
     <string name="recipes_for_what_farms_sell_arg">%1$d recepten voor wat de boeren verkopen</string>
     <string name="n_in_season_now_arg">%1$d nu in het seizoen</string>
+    <!-- Paywall (recipes only, 2026-12) -->
+    <string name="pw_hero_sub">Recepten voor wat de boeren nu verkopen.</string>
+    <string name="pw_trial_title">Zo werkt je gratis proefperiode</string>
+    <string name="pw_what_title">Dit krijg je als lid</string>
+    <string name="pw_step_today">Alle recepten gaan open. Vandaag betaal je niets.</string>
+    <string name="pw_step_remind">We laten je weten dat je proefperiode bijna afloopt.</string>
+    <string name="pw_step_charge_arg">Je jaar begint voor %1$s. Daarvoor kun je altijd opzeggen.</string>
+    <string name="pw_row_dishes">Seizoensgerechten</string>
+    <string name="pw_row_dishes_sub">Met wat de boeren deze maand verkopen.</string>
+    <string name="pw_row_preserve">Inmaken</string>
+    <string name="pw_row_preserve_sub">Inmaken, invriezen en drogen, stap voor stap.</string>
+    <string name="pw_row_store">Bewaren</string>
+    <string name="pw_row_store_sub">Houd je boerderijboodschappen langer vers.</string>
 </resources>
