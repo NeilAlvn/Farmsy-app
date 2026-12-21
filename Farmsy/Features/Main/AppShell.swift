@@ -54,6 +54,10 @@ extension EnvironmentValues {
 struct ProductRoute: Identifiable { let slug: String; var id: String { slug } }
 
 struct AppShell: View {
+    /// Set right after onboarding: open the map on this farm, card up, so the
+    /// first session ends one tap from Directions.
+    var landingFarm: FarmPin? = nil
+
     @Environment(SessionStore.self) private var session
     @Environment(FarmsStore.self) private var farms
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -157,6 +161,9 @@ struct AppShell: View {
             guard let osmId, let pin = farms.pin(forOsmId: osmId) else { return }
             links.pendingOsmId = nil
             openFarm(pin, source: .deepLink)
+        }
+        .task {
+            if let landingFarm { openFarm(landingFarm, source: .onboarding) }
         }
         // One event per tab selection, and one for the tab the shell opens on.
         .onChange(of: tab, initial: true) { _, t in

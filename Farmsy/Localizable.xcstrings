@@ -7832,6 +7832,34 @@
         }
       }
     },
+    "Location is off. Search your town instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standort ist aus. Suche stattdessen deinen Ort."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Location is off. Search your town instead."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La localisation est désactivée. Cherchez plutôt votre ville."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locatie staat uit. Zoek je woonplaats."
+          }
+        }
+      }
+    },
     "Locked": {
       "localizations": {
         "de": {

@@ -168,6 +168,10 @@ struct MapScreen: View {
             Task { await farms.loadIfNeeded() }
             if farms.aiIntent != nil {
                 flyToAIPlace()
+            } else if visibleRegion == nil, focusPin != nil {
+                // Opened straight onto a farm (end of onboarding, a link): the
+                // focus was set before this map existed, so no onChange fires.
+                flyToFocus()
             } else if visibleRegion == nil, let loc = locationManager.location {
                 camera = .region(MKCoordinateRegion(center: loc.coordinate,
                                                     span: MKCoordinateSpan(latitudeDelta: 0.5, longitudeDelta: 0.5)))
