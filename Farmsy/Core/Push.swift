@@ -91,7 +91,7 @@ final class PushRegistrar {
         request.httpBody = try? JSONSerialization.data(withJSONObject: [
             "platform": "ios",
             "token": deviceToken,
-            "locale": Locale.current.language.languageCode?.identifier ?? "en",
+            "locale": appLanguage,
         ])
         guard let (_, resp) = try? await URLSession.shared.data(for: request),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return }

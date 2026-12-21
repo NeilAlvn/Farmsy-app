@@ -7,7 +7,7 @@ struct RecipeCard: View {
     let locked: Bool
     var width: CGFloat? = nil
 
-    private let lang = Locale.current.language.languageCode?.identifier ?? "nl"
+    private let lang = appLanguage
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {

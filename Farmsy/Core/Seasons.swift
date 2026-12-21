@@ -12,6 +12,9 @@ struct SeasonalItem: Decodable, Identifiable, Sendable {
     let slug: String
     let nl: String
     let en: String
+    /// Older servers send only nl and en; then English shows.
+    var fr: String? = nil
+    var de: String? = nil
     let months: [Int]
     let peak: [Int]
     let category: String
@@ -29,9 +32,7 @@ struct SeasonalItem: Decodable, Identifiable, Sendable {
 
     var id: String { slug }
 
-    var label: String {
-        Locale.current.language.languageCode?.identifier == "nl" ? nl : en
-    }
+    var label: String { localizedName(nl: nl, en: en, fr: fr, de: de) }
 
     var emoji: String {
         switch category {
@@ -44,11 +45,22 @@ struct SeasonalItem: Decodable, Identifiable, Sendable {
     func isPeak(month: Int) -> Bool { peak.contains(month) }
 }
 
+/// A product name in the phone's language. fr and de are optional: older
+/// servers send only nl and en, and then English shows.
+func localizedName(nl: String, en: String, fr: String?, de: String?) -> String {
+    switch appLanguage {
+    case "nl": nl
+    case "fr": fr ?? en
+    case "de": de ?? en
+    default: en
+    }
+}
+
 /// Copy in the four app languages, picked by the phone's language.
 struct LocalizedText: Decodable, Sendable, Equatable {
     let nl: String, en: String, fr: String, de: String
     var text: String {
-        switch Locale.current.language.languageCode?.identifier {
+        switch appLanguage {
         case "nl": nl
         case "fr": fr
         case "de": de

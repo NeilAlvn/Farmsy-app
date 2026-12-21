@@ -26,6 +26,17 @@ struct SeasonFeedTests {
         #expect(feed.trending.isInterest == false)
     }
 
+    @Test func decodesFrenchAndGermanNamesWhenSent() throws {
+        let json = """
+        {"slug":"spruitjes","nl":"Spruitjes","en":"Brussels sprouts","fr":"Choux de Bruxelles","de":"Rosenkohl",
+         "months":[10],"peak":[11],"category":"produce","image":null,"storage":null,"note":null,"terms":[],"now":true}
+        """
+        let sent = try JSONDecoder().decode(SeasonalItem.self, from: Data(json.utf8))
+        #expect(sent.de == "Rosenkohl")
+        #expect(sent.fr == "Choux de Bruxelles")
+        #expect(item("kale", months: [1], peak: [1]).de == nil)
+    }
+
     @Test func fallbackBuildsFromSeasons() {
         let items = [item("a", months: [11, 12], peak: [12]),   // leaving in 12
                      item("b", months: [12, 1], peak: [12]),    // arriving in 12

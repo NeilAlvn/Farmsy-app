@@ -1497,7 +1497,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fügen Sie es für alle zur Karte hinzu"
+            "value": "Füg ihn für alle zur Karte hinzu"
           }
         },
         "en": {
@@ -1663,7 +1663,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Hinzufügen von Hofläden ist eine Mitgliederfunktion — Ihr Konto hat noch keinen vollständigen Zugriff."
+            "value": "Hofläden hinzufügen ist eine Mitgliederfunktion — dein Konto hat noch keinen vollen Zugriff."
           }
         },
         "en": {
@@ -3059,7 +3059,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie höchstens %lld"
+            "value": "Wähle höchstens %lld"
           }
         },
         "fr": {
@@ -3221,7 +3221,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beanspruchen Sie ihn, um Ihre Daten aktuell zu halten. Unser Team überprüft jeden Anspruch, bevor die Schlüssel übergeben werden."
+            "value": "Beanspruche ihn, um deine Daten aktuell zu halten. Unser Team prüft jeden Anspruch, bevor es die Schlüssel übergibt."
           }
         },
         "en": {
@@ -3897,7 +3897,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Höfe konnten nicht geladen werden. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+            "value": "Höfe konnten nicht geladen werden. Prüf deine Verbindung und versuch es erneut."
           }
         },
         "en": {
@@ -4253,7 +4253,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Löschen Ihres Kontos entfernt Ihr Profil, Ihre Favoriten und Abonnementdaten. Fahren Sie auf Ihrer Farmsy-Kontoseite fort oder schreiben Sie an hello@farmsy.app."
+            "value": "Wenn du dein Konto löschst, werden dein Profil, deine Favoriten und deine Abodaten entfernt. Mach auf deiner Farmsy-Kontoseite weiter oder schreib an hello@farmsy.app."
           }
         },
         "en": {
@@ -5389,7 +5389,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Höfe innerhalb von 50 km von Ihnen"
+            "value": "Höfe im Umkreis von 50 km"
           }
         },
         "en": {
@@ -6251,7 +6251,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vollständiger Zugriff — Öffnungszeiten, Kontaktdaten, Fotos und mehr für %@ und jeden anderen Hof — wird über Ihr Farmsy-Konto im Web verwaltet."
+            "value": "Vollen Zugriff — Öffnungszeiten, Kontaktdaten, Fotos und mehr für %@ und jeden anderen Hof — verwaltest du über dein Farmsy-Konto im Web."
           }
         },
         "en": {
@@ -6767,7 +6767,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wie sollen wir Sie verifizieren?"
+            "value": "Wie sollen wir dich verifizieren?"
           }
         },
         "en": {
@@ -7101,7 +7101,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gehört %@ Ihnen? Beanspruchen Sie ihn"
+            "value": "Gehört %@ dir? Beanspruche ihn"
           }
         },
         "en": {
@@ -7157,7 +7157,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ist das Ihr Hof? Beanspruchen Sie ihn"
+            "value": "Ist das dein Hof? Beanspruche ihn"
           }
         },
         "en": {
@@ -7207,7 +7207,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur noch Ihre E-Mail-Adresse"
+            "value": "Nur noch deine E-Mail-Adresse"
           }
         },
         "fr": {
@@ -7285,7 +7285,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Behalten Sie Ihre Favoriten"
+            "value": "Behalte deine Favoriten"
           }
         },
         "en": {
@@ -7335,7 +7335,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kennen Sie einen Hofladen, der noch nicht auf Farmsy ist? Teilen Sie uns mit, was Sie wissen — unser Team prüft jede Einreichung vor der Veröffentlichung."
+            "value": "Kennst du einen Hofladen, der noch nicht auf Farmsy ist? Trag ein, was du weißt — unser Team prüft jede Einreichung vor der Veröffentlichung."
           }
         },
         "en": {
@@ -7363,7 +7363,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kennen Sie einen Hofladen, der fehlt?"
+            "value": "Kennst du einen Hofladen, der fehlt?"
           }
         },
         "en": {
@@ -7937,7 +7937,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Melden Sie sich an, um dort weiterzumachen, wo Sie aufgehört haben."
+            "value": "Melde dich an, um dort weiterzumachen, wo du aufgehört hast."
           }
         },
         "en": {
@@ -10401,7 +10401,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markierung gesetzt. Tippen Sie erneut, um anzupassen."
+            "value": "Markierung gesetzt. Tippe erneut, um sie anzupassen."
           }
         },
         "en": {
@@ -12550,7 +12550,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sehen Sie jeden Hof in Sekundenschnelle auf der Karte."
+            "value": "Sieh jeden Hof in Sekunden auf der Karte."
           }
         },
         "en": {
@@ -13200,7 +13200,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Melden Sie sich an, um Höfe zu speichern und auf jedem Gerät zu finden."
+            "value": "Melde dich an, um Höfe zu speichern und sie auf jedem Gerät hier zu finden."
           }
         },
         "en": {
@@ -13552,7 +13552,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bleiben Sie auf dem Laufenden"
+            "value": "Bleib auf dem Laufenden"
           }
         },
         "en": {
@@ -13970,7 +13970,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippen Sie auf das Herz eines Hofes, um ihn hier zu speichern."
+            "value": "Tippe bei einem Hof auf das Herz, um ihn hier zu speichern."
           }
         },
         "en": {
@@ -13998,7 +13998,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippen Sie auf die Karte, um eine Markierung zu setzen (optional — die Adresse reicht aus)."
+            "value": "Tippe auf die Karte, um eine Markierung zu setzen (optional — die Adresse reicht)."
           }
         },
         "en": {
@@ -14048,7 +14048,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erzählen Sie uns mehr (optional)"
+            "value": "Erzähl uns mehr (optional)"
           }
         },
         "en": {
@@ -14148,7 +14148,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Danke, wir haben Ihre Antworten."
+            "value": "Danke, wir haben deine Antworten."
           }
         },
         "fr": {
@@ -14414,7 +14414,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dies ist ein Administratorkonto, Ihre Antworten zählen daher nicht."
+            "value": "Das ist ein Admin-Konto, deine Antworten zählen daher nicht."
           }
         },
         "fr": {
@@ -14530,7 +14530,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut."
+            "value": "Zu viele Versuche. Bitte warte ein paar Minuten und versuch es erneut."
           }
         },
         "en": {
@@ -14892,7 +14892,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwenden Sie eine E-Mail-Adresse auf der eigenen Domain Ihres Hofes, dann können wir Sie am schnellsten verifizieren."
+            "value": "Nutze eine E-Mail-Adresse mit der eigenen Domain deines Hofes, dann können wir dich am schnellsten verifizieren."
           }
         },
         "en": {
@@ -15310,7 +15310,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wir konnten Ihr Konto nicht finden. Öffnen Sie den Link aus der E-Mail, oder melden Sie sich zuerst an."
+            "value": "Wir konnten dein Konto nicht finden. Öffne den Link aus der E-Mail oder melde dich zuerst an."
           }
         },
         "fr": {
@@ -15382,7 +15382,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wir verwenden das nur, um Ihre Antworten zusammenzuhalten und zu antworten, falls Sie etwas gefragt haben."
+            "value": "Wir nutzen das nur, um deine Antworten zusammenzuhalten und dir zu antworten, falls du etwas gefragt hast."
           }
         },
         "fr": {
@@ -16304,7 +16304,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie haben die Fragen bereits beantwortet, danke. Alles, was Sie hier schreiben, kommt direkt bei uns an."
+            "value": "Du hast die Fragen schon beantwortet, danke. Alles, was du hier schreibst, kommt direkt bei uns an."
           }
         },
         "fr": {
@@ -16354,7 +16354,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie surfen als Gast"
+            "value": "Du bist als Gast unterwegs"
           }
         },
         "en": {
@@ -16432,7 +16432,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihr Konto hat noch keinen vollständigen Zugriff"
+            "value": "Dein Konto hat noch keinen vollen Zugriff"
           }
         },
         "en": {
@@ -16560,7 +16560,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihr vollständiger Name *"
+            "value": "Dein vollständiger Name *"
           }
         },
         "en": {
@@ -16672,7 +16672,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihr Name (optional)"
+            "value": "Dein Name (optional)"
           }
         },
         "fr": {
@@ -16750,7 +16750,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihre Sitzung ist abgelaufen — bitte melden Sie sich erneut an."
+            "value": "Deine Sitzung ist abgelaufen — bitte melde dich erneut an."
           }
         },
         "en": {
@@ -17462,7 +17462,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihr Standort"
+            "value": "dein Standort"
           }
         },
         "en": {
@@ -17657,7 +17657,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "📬 Wir haben einen Bestätigungslink an Ihre E-Mail gesendet — Sie können in der Zwischenzeit weiter erkunden."
+            "value": "📬 Wir haben dir einen Bestätigungslink per E-Mail geschickt — du kannst in der Zwischenzeit weiter stöbern."
           }
         },
         "en": {
@@ -18366,6 +18366,18 @@
     },
     "Dishes": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerichte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plats"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18376,6 +18388,18 @@
     },
     "Storing": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufbewahren"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserver"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18386,6 +18410,18 @@
     },
     "Recipes": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezepte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recettes"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18396,6 +18432,18 @@
     },
     "Vegetarian": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vegetarisch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Végétarien"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18406,6 +18454,18 @@
     },
     "Under 30 min": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter 30 Min."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moins de 30 min"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18416,6 +18476,18 @@
     },
     "Soup": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suppe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soupe"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18426,6 +18498,18 @@
     },
     "Main": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauptgericht"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plat principal"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18436,6 +18520,18 @@
     },
     "Salad & side": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salat & Beilage"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salade & accompagnement"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18446,6 +18542,18 @@
     },
     "Breakfast & lunch": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühstück & Mittag"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petit-déj & déjeuner"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18478,6 +18586,18 @@
     },
     "Sweet": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süßes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sucré"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18488,6 +18608,18 @@
     },
     "Leftovers": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reste"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restes"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18498,6 +18630,18 @@
     },
     "No recipes here yet": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier noch keine Rezepte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de recettes ici"
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18508,6 +18652,18 @@
     },
     "Try another filter.": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probier einen anderen Filter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayez un autre filtre."
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18518,6 +18674,18 @@
     },
     "Couldn't load recipes.": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezepte konnten nicht geladen werden."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de charger les recettes."
+          }
+        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -18572,10 +18740,22 @@
     },
     "recipes.segment.inSeason": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt Saison"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "In season"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De saison"
           }
         },
         "nl": {
@@ -19044,6 +19224,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deze pagina kon niet laden."
+          }
+        }
+      }
+    },
+    "  View less": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "  Weniger anzeigen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "  Voir moins"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "  Minder weergeven"
           }
         }
       }
