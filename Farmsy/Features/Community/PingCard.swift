@@ -112,12 +112,14 @@ struct FixedImageRow: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: height)
                     .overlay(
-                        AsyncImage(url: URL(string: url)) { phase in
-                            if case .success(let img) = phase {
-                                img.resizable().scaledToFill()
-                            } else {
-                                SkeletonBox(cornerRadius: 10)
-                            }
+                        // RemotePhoto, not a bare AsyncImage: a failed photo retries,
+                        // then shows a glyph instead of shimmering for good (#109).
+                        RemotePhoto(url: URL(string: url)) { img in
+                            img.resizable().scaledToFill()
+                        } loading: {
+                            SkeletonBox(cornerRadius: 10)
+                        } failed: {
+                            Image(systemName: "photo").font(.system(size: 20)).foregroundStyle(Color.inkFaint)
                         }
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))

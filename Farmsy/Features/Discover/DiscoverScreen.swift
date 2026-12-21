@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreLocation
+import Network
 
 /// Discover — inspiration, not utility. Three tabs under one title, the Nime
 /// pattern: Farms (search, four chips, farms with a story), Season (the next
@@ -65,7 +66,7 @@ struct DiscoverScreen: View {
                 .padding(.horizontal, Space.s4)
                 .padding(.bottom, TabBarInset.content)
             }
-            .refreshable { await loadRecent() }
+            .refreshable { await reload() }
         }
         .background(Color.cream.ignoresSafeArea())
         .recipeSheet($openRecipe)
@@ -82,6 +83,7 @@ struct DiscoverScreen: View {
         .task { await products.loadIfNeeded() }
         .task { await RecipesStore.shared.loadIfNeeded() }
         .task { await loadRecent() }
+        .task { await reloadWhenBackOnline() }
     }
 
     private struct MonthID: Identifiable { let month: Int; var id: Int { month } }
@@ -392,7 +394,11 @@ struct DiscoverScreen: View {
             }
         } else {
             SectionHeader(title: String(localized: "Farms with a story")).padding(.top, 0)
-            if !farms.galleriesLoaded {
+            if farms.galleriesFailed && !farms.galleriesLoaded {
+                EmptyState(icon: "wifi.slash",
+                           title: String(localized: "Couldn't load farms. Check your connection and try again."), text: "",
+                           action: (String(localized: "Try again"), { Task { await farms.loadGalleriesIfNeeded() } }))
+            } else if !farms.galleriesLoaded {
                 ForEach(0..<3, id: \.self) { _ in
                     SkeletonBox(cornerRadius: Radius.card).frame(height: 180)
                 }
@@ -418,11 +424,47 @@ struct DiscoverScreen: View {
         }
     }
 
+    /// Every section's loader at once. Each `IfNeeded` returns straight away
+    /// when its data is in, so this refetches only what failed, plus the posts.
+    /// Pull to refresh used to reload the posts alone, which left a section that
+    /// failed offline empty for good (#108).
+    private func reload() async {
+        // The stores are main-actor classes, so they can go to the child tasks as they are.
+        let (farmStore, seasonStore, itemStore, tipStore, productStore, recipeStore) =
+            (self.farms, self.seasons, self.catalogue, self.tips, self.products, RecipesStore.shared)
+        async let galleries: Void = farmStore.loadGalleriesIfNeeded()
+        async let season: Void = seasonStore.loadIfNeeded()
+        async let items: Void = itemStore.loadIfNeeded()
+        async let tipsLoad: Void = tipStore.loadIfNeeded()
+        async let productsLoad: Void = productStore.loadIfNeeded()
+        async let recipes: Void = recipeStore.loadIfNeeded()
+        await loadRecent()
+        _ = await (galleries, season, items, tipsLoad, productsLoad, recipes)
+    }
+
+    /// The loaders run from `.task`, once for the screen's life, and the tab bar
+    /// keeps this screen alive, so a load that failed offline was never asked
+    /// again. When the connection comes back, run them again — after a second,
+    /// since a request sent the instant the path turns satisfied often still fails.
+    private func reloadWhenBackOnline() async {
+        var wasOnline = true
+        for await path in NWPathMonitor() {
+            let online = path.status == .satisfied
+            if online && !wasOnline {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                await reload()
+            }
+            wasOnline = online
+        }
+    }
+
     /// Posts from the last thirty days, newest first. A week was the intent,
-    /// but with today's posting volume a week is often empty.
+    /// but with today's posting volume a week is often empty. A failed fetch
+    /// keeps the posts already shown.
     private func loadRecent() async {
+        defer { recentLoaded = true }
         let since = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-30 * 86400))
-        let rows: [Ping] = (try? await supabase
+        guard let rows: [Ping] = try? await supabase
             .from("farm_pings")
             .select("id, farm_osm_id, author_name, body, like_count, created_at, farm_ping_images(url, sort_order)")
             .eq("status", value: "visible")
@@ -430,9 +472,8 @@ struct DiscoverScreen: View {
             .order("created_at", ascending: false)
             .limit(60)
             .execute()
-            .value) ?? []
+            .value else { return }
         recent = rows
-        recentLoaded = true
     }
 }
 

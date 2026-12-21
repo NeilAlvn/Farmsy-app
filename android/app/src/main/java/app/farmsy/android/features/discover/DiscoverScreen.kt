@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -51,6 +52,7 @@ import app.farmsy.android.LocalFarms
 import app.farmsy.android.LocalLocationHelper
 import app.farmsy.android.R
 import app.farmsy.android.core.FarmContentApi
+import app.farmsy.android.core.connectionRestored
 import app.farmsy.android.core.FarmFilters
 import app.farmsy.android.core.FarmPin
 import app.farmsy.android.core.Ping
@@ -97,6 +99,8 @@ import app.farmsy.android.ui.theme.TileShape
 import app.farmsy.android.ui.theme.role
 import app.farmsy.android.ui.theme.tapCard
 import coil.compose.AsyncImage
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -131,6 +135,7 @@ fun DiscoverScreen() {
     val shell = LocalShell.current
     val galleries by farms.galleries.collectAsState()
     val galleriesLoaded by farms.galleriesLoaded.collectAsState()
+    val galleriesFailed by farms.galleriesFailed.collectAsState()
     val featuredTeasers by farms.featuredTeasers.collectAsState()
     val pins by farms.pins.collectAsState()
 
@@ -174,6 +179,33 @@ fun DiscoverScreen() {
     LaunchedEffect(Unit) { Products.loadIfNeeded(Products.lang(context)) }
     LaunchedEffect(Unit) { RecipesStore.loadIfNeeded() }
     LaunchedEffect(Unit) { loadRecent() }
+
+    /// Every section's loader at once. Each `IfNeeded` returns straight away
+    /// when its data is in, so this refetches only what failed, plus the posts.
+    /// Pull to refresh used to reload the posts alone, which left a section that
+    /// failed offline empty for good (#108).
+    suspend fun reload() {
+        coroutineScope {
+            launch { farms.loadGalleriesIfNeeded() }
+            launch { Seasons.loadIfNeeded() }
+            launch { ShoppingItems.loadIfNeeded() }
+            launch { Tips.loadIfNeeded() }
+            launch { Products.loadIfNeeded(Products.lang(context)) }
+            launch { RecipesStore.loadIfNeeded() }
+            loadRecent()
+        }
+    }
+
+    // The loaders above run once, and the tab bar keeps this screen alive, so a
+    // load that failed offline was never asked again. When the connection comes
+    // back, run them again — after a second, since a request sent the instant
+    // the network appears often still fails.
+    LaunchedEffect(Unit) {
+        connectionRestored(context).collect {
+            delay(1_000)
+            reload()
+        }
+    }
 
     // "Just arrived": products people mentioned at farms in the last month,
     // most farms first. A post saying "verse aardbeien vandaag" is the signal —
@@ -419,7 +451,14 @@ fun DiscoverScreen() {
             }
         } else {
             item { SectionHeader(stringResource(R.string.farms_with_a_story), top = 0.dp) }
-            if (!galleriesLoaded) {
+            if (galleriesFailed && !galleriesLoaded) {
+                item {
+                    EmptyState(
+                        Icons.Outlined.WifiOff, stringResource(R.string.couldn_t_load_farms_check_your_connection_and_try_again), "",
+                        stringResource(R.string.try_again) to { scope.launch { farms.loadGalleriesIfNeeded() } },
+                    )
+                }
+            } else if (!galleriesLoaded) {
                 items(3) { SkeletonBox(cornerRadius = Radius.card, modifier = Modifier.fillMaxWidth().height(180.dp)) }
             } else {
                 items(featured, key = { it.osmId }) { pin ->
@@ -449,7 +488,7 @@ fun DiscoverScreen() {
         }
         PullToRefreshBox(
             isRefreshing = refreshing,
-            onRefresh = { scope.launch { refreshing = true; loadRecent(); refreshing = false } },
+            onRefresh = { scope.launch { refreshing = true; reload(); refreshing = false } },
             modifier = Modifier.fillMaxSize(),
         ) {
             LazyColumn(
