@@ -16,6 +16,16 @@ import java.util.Calendar
 // month boundary needs no fetch. Until the endpoint is deployed the load
 // fails quietly and the seasonal sections simply do not render.
 
+/// A product name in the phone's language. fr and de are optional: older
+/// servers send only nl and en, and then English shows.
+fun localizedName(language: String, nl: String, en: String, fr: String?, de: String?): String =
+    when (language) {
+        "nl" -> nl
+        "fr" -> fr ?: en
+        "de" -> de ?: en
+        else -> en
+    }
+
 @Serializable
 data class SeasonalItem(
     val slug: String,
@@ -34,8 +44,11 @@ data class SeasonalItem(
     val terms: List<String> = emptyList(),
     /// Available this month and not all year round.
     val now: Boolean = false,
+    /// Older servers send only nl and en; then English shows.
+    val fr: String? = null,
+    val de: String? = null,
 ) {
-    fun label(language: String): String = if (language == "nl") nl else en
+    fun label(language: String): String = localizedName(language, nl, en, fr, de)
 
     val imageSlug: String get() = image ?: slug
 

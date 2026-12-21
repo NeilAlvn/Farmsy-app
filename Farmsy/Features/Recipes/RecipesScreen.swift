@@ -9,7 +9,7 @@ struct RecipesScreen: View {
     @State private var selected: Recipe?
 
     private let month = Calendar.current.component(.month, from: .now)
-    private let lang = Locale.current.language.languageCode?.identifier ?? "nl"
+    private let lang = appLanguage
     private var shown: [Recipe] { filter.apply(store.all, month: month) }
     private var searching: Bool { !filter.query.trimmingCharacters(in: .whitespaces).isEmpty }
 

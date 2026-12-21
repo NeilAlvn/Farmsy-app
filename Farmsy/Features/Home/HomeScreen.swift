@@ -163,7 +163,7 @@ struct HomeScreen: View {
 
     private var recipeTeaser: some View {
         let month = Calendar.current.component(.month, from: Date())
-        let lang = Locale.current.language.languageCode?.identifier ?? "nl"
+        let lang = appLanguage
         return Button { Haptics.tap(); shell.showTab(.recipes) } label: {
             HStack(spacing: Space.s3) {
                 Image(systemName: "fork.knife")

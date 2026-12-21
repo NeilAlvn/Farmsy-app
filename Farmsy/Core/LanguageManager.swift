@@ -90,3 +90,8 @@ final class LanguageManager {
         Haptics.tap()
     }
 }
+
+/// The language the app's text is showing in: the in-app choice, else the
+/// device's. `Locale.current` follows the region instead, so a German app on an
+/// English-region phone would get English product names next to German labels.
+let appLanguage: String = Bundle.main.preferredLocalizations.first.map { String($0.prefix(2)) } ?? "en"

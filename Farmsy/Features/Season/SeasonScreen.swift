@@ -135,6 +135,6 @@ struct SeasonScreen: View {
 
     private func monthName(_ m: Int) -> String {
         let name = Calendar.current.monthSymbols[max(0, min(11, m - 1))]
-        return Locale.current.language.languageCode?.identifier == "nl" ? name.lowercased() : name
+        return appLanguage == "nl" ? name.lowercased() : name
     }
 }

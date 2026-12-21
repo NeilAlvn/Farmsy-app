@@ -117,6 +117,9 @@ data class ShoppingItem(
     /// Slug of the bundled tile photograph. Older servers omit it; the id
     /// itself is the file name for every shopping item, so it falls back to that.
     val image: String? = null,
+    /// Older servers send only nl and en; then English shows.
+    val fr: String? = null,
+    val de: String? = null,
 ) {
     val imageSlug: String get() = image ?: id
 
@@ -137,9 +140,7 @@ data class ShoppingItem(
         }
     }
 
-    /// Dutch or English, the same rule the website applies. fr and de fall back
-    /// to English rather than showing an id — the labels only exist in two.
-    fun label(language: String): String = if (language == "nl") nl else en
+    fun label(language: String): String = localizedName(language, nl, en, fr, de)
 
     /// A glyph for tiles and chips. Ids are the web's closed list; anything new
     /// falls back to the basket.
@@ -162,8 +163,11 @@ data class ProductNearby(val item: ShoppingItem, val count: Int, val nearestKm: 
 
 /// A picker group, as the server orders them.
 @Serializable
-data class ShoppingCategory(val id: String, val nl: String, val en: String, val image: String) {
-    fun label(language: String): String = if (language == "nl") nl else en
+data class ShoppingCategory(
+    val id: String, val nl: String, val en: String, val image: String,
+    val fr: String? = null, val de: String? = null,
+) {
+    fun label(language: String): String = localizedName(language, nl, en, fr, de)
 }
 
 @Serializable

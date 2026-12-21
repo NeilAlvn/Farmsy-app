@@ -58,7 +58,7 @@ final class Products {
         if loaded { return }
         if let loading { await loading.value; return }
         let task = Task { [weak self] in
-            let lang = Locale.current.language.languageCode?.identifier ?? "en"
+            let lang = appLanguage
             var url = Backend.webAPI.appending(path: "products")
             url.append(queryItems: [URLQueryItem(name: "lang", value: ["nl", "en", "fr", "de"].contains(lang) ? lang : "en")])
             let decoded = await (try? URLSession.shared.data(from: url)).flatMap { data, resp in

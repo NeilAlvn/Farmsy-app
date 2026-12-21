@@ -104,6 +104,9 @@ struct ShoppingItem: Decodable, Identifiable, Equatable, Sendable {
     let id: String
     let nl: String
     let en: String
+    /// Older servers send only nl and en; then English shows.
+    var fr: String? = nil
+    var de: String? = nil
     /// Every word that means this, already narrowed and pluralised by the web.
     let terms: [String]
     /// The picker group (dairy, eggs, vegetables, …). Older servers omit it.
@@ -130,11 +133,7 @@ struct ShoppingItem: Decodable, Identifiable, Equatable, Sendable {
         self.id = id; self.nl = nl; self.en = en; self.terms = terms; self.category = category; self.image = image
     }
 
-    /// Dutch or English, the same rule the website applies. fr and de fall back
-    /// to English rather than showing an id — the labels only exist in two.
-    var label: String {
-        Locale.current.language.languageCode?.identifier == "nl" ? nl : en
-    }
+    var label: String { localizedName(nl: nl, en: en, fr: fr, de: de) }
 
     /// A glyph for tiles and chips. Ids are the web's closed list; anything new
     /// falls back to the basket.
@@ -225,8 +224,10 @@ struct ShoppingCategory: Decodable, Identifiable, Equatable, Sendable {
     let id: String
     let nl: String
     let en: String
+    var fr: String? = nil
+    var de: String? = nil
     let image: String
-    var label: String { Locale.current.language.languageCode?.identifier == "nl" ? nl : en }
+    var label: String { localizedName(nl: nl, en: en, fr: fr, de: de) }
 }
 
 // MARK: - Planner
