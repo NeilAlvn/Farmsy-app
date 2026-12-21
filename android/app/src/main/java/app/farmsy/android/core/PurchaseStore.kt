@@ -34,6 +34,11 @@ class PurchaseStore {
     private val _yearly = MutableStateFlow<Package?>(null)
     val yearly: StateFlow<Package?> = _yearly.asStateFlow()
 
+    private val _yearlyNoTrial = MutableStateFlow<Package?>(null)
+    /// Yearly without the free trial, cheaper. Null until Play + RevenueCat carry
+    /// it; the paywall hides "skip the trial" until then.
+    val yearlyNoTrial: StateFlow<Package?> = _yearlyNoTrial.asStateFlow()
+
     private val _lifetime = MutableStateFlow<Package?>(null)
     val lifetime: StateFlow<Package?> = _lifetime.asStateFlow()
 
@@ -46,6 +51,10 @@ class PurchaseStore {
     /// Prices as the Play Store formats them for the user's region ("€29,99").
     val yearlyPrice: String? get() = _yearly.value?.product?.price?.formatted
     val lifetimePrice: String? get() = _lifetime.value?.product?.price?.formatted
+
+    /// The yearly price per week ("€0,38"), in the store's currency.
+    val yearlyWeeklyPrice: String?
+        get() = _yearly.value?.product?.price?.let { weeklyPrice(it.amountMicros, it.currencyCode, java.util.Locale.getDefault()) }
 
     /// Back-compat alias for the headline price. Mirrors iOS `displayPrice`.
     val displayPrice: String? get() = yearlyPrice
@@ -78,6 +87,25 @@ class PurchaseStore {
         /// webhook write rejected by the database.
         const val YEARLY_PRODUCT_ID = "farmsy_membership_yearly"
         const val LIFETIME_PRODUCT_ID = "farmsy_membership_lifetime"
+        /// Must be mapped to plan 'yearly' on the server (web src/lib/revenuecat.ts).
+        const val YEARLY_NO_TRIAL_PRODUCT_ID = "farmsy_membership_yearly_notrial"
+
+        /// Play ids carry the base plan ("farmsy_membership_yearly:yearly"), so
+        /// compare the part before the colon. A bare startsWith would also match
+        /// farmsy_membership_yearly_notrial.
+        fun isProduct(id: String, productId: String): Boolean = id.substringBefore(':') == productId
+
+        /// A yearly price split over 52 weeks, rounded *down* to the cent so the
+        /// weekly figure never adds up to more than the real price.
+        fun weeklyPrice(yearlyMicros: Long, currencyCode: String, locale: java.util.Locale): String? {
+            if (yearlyMicros <= 0) return null
+            val cents = yearlyMicros / 52 / 10_000
+            val f = java.text.NumberFormat.getCurrencyInstance(locale)
+            runCatching { f.currency = java.util.Currency.getInstance(currencyCode) }
+            f.minimumFractionDigits = 2
+            f.maximumFractionDigits = 2
+            return f.format(java.math.BigDecimal.valueOf(cents, 2))
+        }
 
         private val enabled: Boolean get() = Backend.REVENUECAT_KEY.isNotEmpty()
 
@@ -140,12 +168,10 @@ class PurchaseStore {
             kotlinx.coroutines.withTimeout(10_000) {
                 val packages = Purchases.sharedInstance.awaitOfferings()
                     .current?.availablePackages.orEmpty()
-                _yearly.value = packages.firstOrNull {
-                    it.product.id.startsWith(YEARLY_PRODUCT_ID)
-                } ?: packages.firstOrNull()
-                _lifetime.value = packages.firstOrNull {
-                    it.product.id.startsWith(LIFETIME_PRODUCT_ID)
-                }
+                _yearly.value = packages.firstOrNull { isProduct(it.product.id, YEARLY_PRODUCT_ID) }
+                    ?: packages.firstOrNull { !isProduct(it.product.id, YEARLY_NO_TRIAL_PRODUCT_ID) }
+                _yearlyNoTrial.value = packages.firstOrNull { isProduct(it.product.id, YEARLY_NO_TRIAL_PRODUCT_ID) }
+                _lifetime.value = packages.firstOrNull { isProduct(it.product.id, LIFETIME_PRODUCT_ID) }
             }
         }.isSuccess
         _offeringFailed.value = !ok || _yearly.value == null
@@ -162,15 +188,15 @@ class PurchaseStore {
     /// anonymous id, which the webhook cannot grant. We still re-assert `logIn`
     /// immediately before buying, because the identify() fired at auth time can
     /// lose the race with the user reaching this button.
-    suspend fun purchase(activity: Activity, pkg: Package?, userId: String): Boolean {
+    suspend fun purchase(activity: Activity, pkg: Package?, userId: String, source: String = "unknown"): Boolean {
         if (pkg == null) {
             _purchaseError.value = "unavailable"
-            Observability.capture(AnalyticsEvent.PURCHASE_FAILED, mapOf(AnalyticsProp.REASON to AnalyticsValue.Reason.PRODUCT_UNAVAILABLE.key))
+            Observability.capture(AnalyticsEvent.PURCHASE_FAILED, mapOf(AnalyticsProp.REASON to AnalyticsValue.Reason.PRODUCT_UNAVAILABLE.key, AnalyticsProp.SOURCE to source, AnalyticsProp.VARIANT to AnalyticsValue.PAYWALL_VARIANT))
             return false
         }
         // The tap, before the Play sheet appears.
         val plan = planOf(pkg)
-        Observability.capture(AnalyticsEvent.PLAN_TAPPED, mapOf(AnalyticsProp.PLAN to plan))
+        Observability.capture(AnalyticsEvent.PLAN_TAPPED, mapOf(AnalyticsProp.PLAN to plan, AnalyticsProp.SOURCE to source, AnalyticsProp.VARIANT to AnalyticsValue.PAYWALL_VARIANT))
         if (enabled && Purchases.sharedInstance.appUserID != userId) {
             runCatching { Purchases.sharedInstance.awaitLogIn(userId) }
         }
@@ -182,14 +208,14 @@ class PurchaseStore {
             )
             Observability.capture(
                 AnalyticsEvent.PURCHASE_COMPLETED,
-                mapOf(AnalyticsProp.PLAN to plan, AnalyticsProp.STORE to AnalyticsValue.Store.PLAY_STORE.key),
+                mapOf(AnalyticsProp.PLAN to plan, AnalyticsProp.STORE to AnalyticsValue.Store.PLAY_STORE.key, AnalyticsProp.SOURCE to source, AnalyticsProp.VARIANT to AnalyticsValue.PAYWALL_VARIANT),
             )
             result.customerInfo.entitlements.active.values
                 .firstOrNull { it.periodType == PeriodType.TRIAL }?.expirationDate
                 ?.let { TrialReminder.schedule(activity, it.time, pkg.product.price.formatted) }
             true
         } catch (e: Exception) {
-            Observability.capture(AnalyticsEvent.PURCHASE_FAILED, mapOf(AnalyticsProp.REASON to failureReason(e).key))
+            Observability.capture(AnalyticsEvent.PURCHASE_FAILED, mapOf(AnalyticsProp.REASON to failureReason(e).key, AnalyticsProp.PLAN to plan, AnalyticsProp.SOURCE to source, AnalyticsProp.VARIANT to AnalyticsValue.PAYWALL_VARIANT))
             // A user-cancelled purchase isn't an error worth surfacing.
             if (e is PurchasesException && e.code == PurchasesErrorCode.PurchaseCancelledError) {
                 false
@@ -203,9 +229,11 @@ class PurchaseStore {
     }
 
     /// `plan` for the analytics events: which of the two products this package is.
-    private fun planOf(pkg: Package): String =
-        if (pkg.product.id.startsWith(LIFETIME_PRODUCT_ID)) AnalyticsValue.Plan.LIFETIME.key
-        else AnalyticsValue.Plan.YEARLY.key
+    private fun planOf(pkg: Package): String = when {
+        isProduct(pkg.product.id, LIFETIME_PRODUCT_ID) -> AnalyticsValue.Plan.LIFETIME.key
+        isProduct(pkg.product.id, YEARLY_NO_TRIAL_PRODUCT_ID) -> AnalyticsValue.Plan.YEARLY_NO_TRIAL.key
+        else -> AnalyticsValue.Plan.YEARLY.key
+    }
 
     /// A short code for `reason`, never `e.message` — that string is translated,
     /// and a German failure has to land in the same bucket as a Dutch one.

@@ -1,6 +1,18 @@
 package app.farmsy.android.features.map
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,18 +25,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalUriHandler
-import app.farmsy.android.core.Access
 import app.farmsy.android.core.PushRegistrar
 import app.farmsy.android.features.auth.AuthSheetMode
-import app.farmsy.android.ui.theme.Badge
-import java.text.NumberFormat
-import java.util.Currency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,7 +47,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -100,13 +105,10 @@ fun pendingBuyOutcome(profileLoaded: Boolean, hasFullAccess: Boolean): PendingBu
 }
 
 /// The one Plus sheet — the Android twin of iOS `ProUpsellSheet`, presented
-/// everywhere via `LocalShell.current.openPlus`. Farm-free: it takes no farm. Story
-/// is "Farmsy finds it, plans it, tells you when it's fresh" (owner decision,
-/// 2026-09-21): finding the right farms, the route, alerts and live availability are
-/// Plus; looking (map, farm details, filters) stays free. The plan buttons use the
-/// SAME native Play purchase flow (`purchases.purchase(activity, pkg, userId)`) those
-/// 19 Play purchases came through — NOT a web billing URL (Aviah later-8). Copy is the
-/// web's `account.gate*` keys, localized in `pro_*` string resources (nl/fr/de) — P0-7.
+/// everywhere via `LocalShell.current.openPlus` and from a locked recipe. Sells
+/// recipes only (owner, 2026-12-14: map, routes, alerts and live availability are
+/// free). Calm on purpose, like Nime's paywall: a recipe photo, three lines, two
+/// plans, one button. Buys through the native Play flow (`purchases.purchase`).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Unit) {
@@ -118,6 +120,8 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
     val requestAuth = LocalRequestAuth.current
     val haptics = LocalHapticFeedback.current
     val uriHandler = LocalUriHandler.current
+    // `source` on the paywall events: where the sheet was opened from.
+    val source = trigger?.key ?: "unknown"
     // Asked right after a trial starts, for the trial-ending reminder.
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val currentSession by session.session.collectAsState()
@@ -132,6 +136,7 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
     val purchaseError by purchases.purchaseError.collectAsState()
     val yearlyPkg by purchases.yearly.collectAsState()
     val lifetimePkg by purchases.lifetime.collectAsState()
+    val noTrialPkg by purchases.yearlyNoTrial.collectAsState()
     val didLoadOffering by purchases.didLoadOffering.collectAsState()
     var isChecking by remember { mutableStateOf(false) }
 
@@ -143,9 +148,7 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
     // never had a capture. This effect runs once per presentation, so one shown
     // paywall is one event.
     LaunchedEffect(Unit) {
-        trigger?.let {
-            Observability.capture(AnalyticsEvent.PAYWALL_VIEWED, mapOf(AnalyticsProp.TRIGGER to it.key))
-        }
+        Observability.capture(AnalyticsEvent.PAYWALL_VIEWED, mapOf(AnalyticsProp.TRIGGER to source, AnalyticsProp.SOURCE to source, AnalyticsProp.VARIANT to AnalyticsValue.PAYWALL_VARIANT))
     }
 
     // Poll the profile after a purchase — the grant lands a few seconds after the call
@@ -176,11 +179,13 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
             requestAuth()
             return
         }
-        val activity = context as? Activity ?: return
+        // Inside ModalBottomSheet (a dialog) LocalContext is a ContextThemeWrapper,
+        // not the Activity: unwrap it, and never hand Play a finishing Activity.
+        val activity = context.findActivity()?.takeUnless { it.isFinishing || it.isDestroyed } ?: return
         // Read before buying: once the trial is used, Play stops offering it.
         val startsTrial = pkg != null && pkg == yearlyPkg && purchases.yearlyFreeTrialDays != null
         scope.launch {
-            if (purchases.purchase(activity, pkg, uid)) {
+            if (purchases.purchase(activity, pkg, uid, source)) {
                 // For the trial-ending reminder (TrialReminder). A no is fine.
                 if (startsTrial && Build.VERSION.SDK_INT >= 33 && !PushRegistrar.notificationsAllowed(context)) {
                     notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -230,116 +235,91 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
         if (pendingRestore) { pendingRestore = false; restore() }
     }
 
-    // Free against Plus, row by row. Looking is free; Farmsy doing the work is
-    // Plus (owner, 2026-09-21). The table is the value story — it sits above the
-    // prices, Cropsy's v3 order (owner, 2026-10-15). Twin of iOS `rows`.
-    val rows = if (Access.TOOLS_FREE) listOf(
-        stringResource(R.string.pro2_row_map) to true,
-        stringResource(R.string.pro2_row_open) to true,
-        stringResource(R.string.pro3_row_routes_list) to true,
-        stringResource(R.string.pro2_row_alerts) to true,
-        stringResource(R.string.pro3_row_recipes) to false,
-    ) else listOf(
-        stringResource(R.string.pro2_row_map) to true,
-        stringResource(R.string.pro2_row_open) to false,
-        stringResource(R.string.pro2_row_list) to false,
-        stringResource(R.string.pro2_row_route) to false,
-        stringResource(R.string.pro2_row_alerts) to false,
-        // Release locks the method on a recipe too (RecipeDetailScreen), so the
-        // table has to say so — "Unlock all recipes" used to open a sheet that
-        // never mentioned recipes (#102).
-        stringResource(R.string.pro3_row_recipes) to false,
-    )
     val productsUnavailable = didLoadOffering && yearlyPkg == null
     var choice by remember { mutableStateOf(PlanChoice.YEARLY) }
+    // One plan up front (yearly); the others sit behind "View all plans".
+    var showAllPlans by remember { mutableStateOf(false) }
+    // Short phones (iPhone SE-sized) get a shorter photo so the plans stay in view.
+    val screenH = LocalConfiguration.current.screenHeightDp
+    val heroH = minOf(300, (screenH * if (screenH < 640) 0.30f else 0.38f).toInt()).dp
+    val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = sheetState,
-        containerColor = FarmsyColors.cream, dragHandle = null,
+        containerColor = FarmsyColors.cream, dragHandle = null, shape = sheetShape,
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            // Ink band with a green glow from the bottom, like the web's ink CTA cards.
-            Column(
-                Modifier.fillMaxWidth().background(FarmsyColors.ink)
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0.4f to Color.Transparent, 1f to Color(0x732EC86E)))
-                    .padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("farmsy", style = geist(20.sp, FontWeight.SemiBold), color = Color.White)
-                    Spacer(Modifier.width(6.dp))
-                    Badge("PLUS", fill = FarmsyColors.vivid, ink = FarmsyColors.ink)
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f))
-                            .clickable { onDismiss() },
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White, modifier = Modifier.size(16.dp)) }
+            // A recipe photo with the promise on it. Nothing else up here.
+            Box(Modifier.fillMaxWidth().height(heroH)) {
+                Image(painterResource(R.drawable.paywall_hero), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.25f), 0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.65f))))
+                Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp).padding(bottom = 20.dp + 28.dp)) {
+                    Text(stringResource(R.string.pro3_title), style = display(28.sp, FontWeight.SemiBold), color = Color.White)
+                    Text(stringResource(R.string.pw_hero_sub), style = geist(15.sp), color = Color.White.copy(alpha = 0.88f))
                 }
-                Text(stringResource(if (Access.TOOLS_FREE) R.string.pro3_title else R.string.pro2_title), style = display(28.sp, FontWeight.SemiBold), color = Color.White,
-                    modifier = Modifier.padding(top = 8.dp))
-                Text(stringResource(if (Access.TOOLS_FREE) R.string.pro3_sub else R.string.pro2_sub), style = geist(15.sp), color = Color.White.copy(alpha = 0.82f))
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 8.dp).size(44.dp)
+                        .clickable { onDismiss() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White, modifier = Modifier.size(16.dp))
+                    }
+                }
             }
 
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.fillMaxWidth().offset(y = (-28).dp).clip(sheetShape).background(FarmsyColors.cream)
+                    .padding(horizontal = 16.dp).padding(top = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ComparisonTable(rows)
+                val trialDays = purchases.yearlyFreeTrialDays
+                val yearlyPrice = purchases.yearlyPrice
+                Steps(if (choice == PlanChoice.YEARLY) trialDays else null, yearlyPrice)
 
                 purchaseError?.let {
-                    Text(it, style = geist(14.sp, FontWeight.Medium), color = FarmsyColors.warnRed, textAlign = TextAlign.Center)
+                    Text(it, style = geist(14.sp, FontWeight.Medium), color = FarmsyColors.warnRed, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth())
                 }
-                val yearlyPrice = purchases.yearlyPrice
                 when {
-                    isPurchasing || isChecking -> CircularProgressIndicator(color = FarmsyColors.farmGreen)
+                    isPurchasing || isChecking -> CircularProgressIndicator(color = FarmsyColors.farmGreen, modifier = Modifier.align(Alignment.CenterHorizontally))
                     productsUnavailable -> Text(
                         stringResource(R.string.memberships_cant_load),
                         style = geist(14.sp, FontWeight.Medium), color = FarmsyColors.inkMuted, textAlign = TextAlign.Center,
-                        modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        modifier = Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                             scope.launch { purchases.loadOffering(force = true) }
                         },
                     )
-                    yearlyPrice == null -> CircularProgressIndicator(color = FarmsyColors.farmGreen)
-                    else -> {
-                        // Trial only offered to someone who's never had one — ineligible is
-                        // trialDays == null, so every free-days line just doesn't show (Aviah:
-                        // never advertise a trial someone won't get).
-                        val trialDays = purchases.yearlyFreeTrialDays
-                        if (trialDays != null) {
-                            // Hidden, not removed, off the yearly card — the cards must not jump.
-                            Row(
-                                Modifier.fillMaxWidth().alpha(if (choice == PlanChoice.YEARLY) 1f else 0f)
-                                    .background(FarmsyColors.farmGreenSoft, RoundedCornerShape(14.dp)).padding(vertical = 10.dp),
-                                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Filled.Verified, null, tint = FarmsyColors.farmGreen, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.pro2_nothing_today), style = geist(14.sp, FontWeight.SemiBold), color = FarmsyColors.farmGreen)
-                            }
-                        }
+                    yearlyPrice == null -> CircularProgressIndicator(color = FarmsyColors.farmGreen, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    else -> Column(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        // Yearly alone, preselected; Lifetime behind "View all plans".
                         Row(
-                            Modifier.fillMaxWidth().padding(top = if (trialDays != null) 8.dp else 0.dp).height(IntrinsicSize.Min),
+                            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val pick: (PlanChoice) -> Unit = {
                                 choice = it
-                                Observability.capture(AnalyticsEvent.PLAN_SELECTED, mapOf(AnalyticsProp.PLAN to it.key))
+                                Observability.capture(AnalyticsEvent.PLAN_SELECTED, mapOf(AnalyticsProp.PLAN to it.key, AnalyticsProp.SOURCE to source, AnalyticsProp.VARIANT to AnalyticsValue.PAYWALL_VARIANT))
                             }
-                            PlanCard(PlanChoice.FREE, choice, stringResource(R.string.pro2_col_free),
-                                zeroPrice(yearlyPkg), stringResource(R.string.pro2_just_map), null, pick)
-                            PlanCard(PlanChoice.YEARLY, choice, stringResource(R.string.pro2_yearly), yearlyPrice,
-                                yearlyPkg?.product?.pricePerMonth()?.formatted?.let { stringResource(R.string.pro2_per_month_arg, it) },
-                                trialDays?.let { stringResource(R.string.pro2_days_free_arg, it) }, pick)
-                            purchases.lifetimePrice?.let {
+                            PlanCard(PlanChoice.YEARLY, choice, stringResource(R.string.pro2_yearly),
+                                stringResource(R.string.pw_per_year_arg, yearlyPrice),
+                                purchases.yearlyWeeklyPrice?.let { stringResource(R.string.pw_per_week_arg, it) },
+                                stringResource(R.string.pw_best_value), pick)
+                            if (showAllPlans) purchases.lifetimePrice?.let {
                                 PlanCard(PlanChoice.LIFETIME, choice, stringResource(R.string.pro2_lifetime), it,
                                     stringResource(R.string.pro2_pay_once), null, pick)
                             }
                         }
+                        if (!showAllPlans && purchases.lifetimePrice != null) {
+                            Text(stringResource(R.string.pw_view_all_plans), style = geist(14.sp, FontWeight.Medium), color = FarmsyColors.farmGreen,
+                                modifier = Modifier.clickable { showAllPlans = true }.padding(4.dp))
+                        }
                         val ctaLabel = when (choice) {
-                            PlanChoice.FREE -> stringResource(R.string.pro2_continue_free)
                             PlanChoice.LIFETIME -> stringResource(R.string.pro_buy_lifetime)
                             // The length comes from the store; "week" only when it is one.
                             PlanChoice.YEARLY -> when (trialDays) {
@@ -348,27 +328,45 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
                                 else -> stringResource(R.string.free_trial_days_arg, trialDays)
                             }
                         }
-                        val filled = choice != PlanChoice.FREE
                         Text(
                             ctaLabel, style = geist(17.sp, FontWeight.SemiBold),
-                            color = if (filled) FarmsyColors.ink else FarmsyColors.farmGreen, textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 8.dp).fillMaxWidth().clip(CircleShape)
-                                .then(if (filled) Modifier.background(FarmsyColors.sunGradient) else Modifier.background(FarmsyColors.surface))
-                                .border(if (filled) 0.dp else 1.5.dp, FarmsyColors.farmGreenMap, CircleShape)
-                                .clickable {
+                            color = FarmsyColors.ink, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().clip(CircleShape)
+                                // Solid pumpkin: the one warm colour on a green page, no gradient.
+                                .background(FarmsyColors.pumpkin)
+                                // No second launch while the Play sheet is already on its way.
+                                .clickable(enabled = !isPurchasing) {
                                     if (Haptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     when (choice) {
-                                        PlanChoice.FREE -> onDismiss()
                                         PlanChoice.LIFETIME -> buy(lifetimePkg)
                                         PlanChoice.YEARLY -> buy(yearlyPkg)
                                     }
                                 }
                                 .padding(vertical = 17.dp),
                         )
+                        if (choice == PlanChoice.YEARLY) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Check, null, tint = FarmsyColors.farmGreen, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.pw_no_commitment), style = geist(13.sp, FontWeight.Medium), color = FarmsyColors.farmGreen)
+                            }
+                        }
+                        // Only for someone who would get a trial: without one the main
+                        // button already buys straight away. Hidden until Play has the product.
+                        val noTrial = noTrialPkg
+                        if (choice == PlanChoice.YEARLY && trialDays != null && noTrial != null) {
+                            Column(
+                                Modifier.fillMaxWidth().clip(CircleShape).border(1.5.dp, FarmsyColors.farmGreenMap, CircleShape)
+                                    .clickable(enabled = !isPurchasing) { buy(noTrial) }.padding(vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(stringResource(R.string.pw_skip_trial), style = geist(15.sp, FontWeight.SemiBold), color = FarmsyColors.farmGreen)
+                                Text(stringResource(R.string.pw_skip_trial_price_arg, noTrial.product.price.formatted), style = geist(12.sp), color = FarmsyColors.farmGreen)
+                            }
+                        }
                         // Play's auto-renew disclosure for the picked plan.
                         Text(
                             when (choice) {
-                                PlanChoice.FREE -> stringResource(R.string.pro2_legal_free)
                                 PlanChoice.LIFETIME -> stringResource(R.string.pro2_legal_lifetime)
                                 PlanChoice.YEARLY -> trialDays?.let { stringResource(R.string.pro2_legal_trial_arg, it, yearlyPrice) }
                                     ?: stringResource(R.string.pro2_legal_year_arg, yearlyPrice)
@@ -393,43 +391,51 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
 
 /// Which card is picked. Yearly by default — it carries the trial.
 private enum class PlanChoice(val key: String) {
-    FREE(AnalyticsValue.Plan.FREE.key), YEARLY(AnalyticsValue.Plan.YEARLY.key), LIFETIME(AnalyticsValue.Plan.LIFETIME.key)
+    YEARLY(AnalyticsValue.Plan.YEARLY.key), LIFETIME(AnalyticsValue.Plan.LIFETIME.key)
 }
 
-/// Free vs Plus. The Plus column is one green strip so the eye reads it as
-/// "everything"; the free column shows what's locked. Twin of iOS `comparison`.
+/// Three short lines: how the free trial runs (dates from the store's trial
+/// length), or — without a trial — what the membership opens. Twin of iOS `steps`.
 @Composable
-private fun ComparisonTable(rows: List<Pair<String, Boolean>>) {
-    val plusW = 64.dp
-    val freeW = 56.dp
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FarmsyColors.surface)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.pro2_col_free), style = geist(13.sp, FontWeight.Medium), color = FarmsyColors.inkMuted,
-                textAlign = TextAlign.Center, modifier = Modifier.width(freeW))
-            Text(stringResource(R.string.pro2_col_plus), style = geist(13.sp, FontWeight.SemiBold), color = Color.White,
-                textAlign = TextAlign.Center, modifier = Modifier.width(plusW).background(FarmsyColors.farmGreenMap).padding(vertical = 10.dp))
+private fun Steps(trialDays: Int?, yearlyPrice: String?) {
+    val rows: List<Pair<String, String>> = if (trialDays != null && yearlyPrice != null) {
+        val fmt = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+        val end = LocalDate.now().plusDays(trialDays.toLong())
+        buildList {
+            add(stringResource(R.string.today) to stringResource(R.string.pw_step_today))
+            // TrialReminder fires two days before the end; only promise it when it can.
+            if (trialDays > 2) add(end.minusDays(2).format(fmt) to stringResource(R.string.pw_step_remind))
+            add(end.format(fmt) to stringResource(R.string.pw_step_charge_arg, yearlyPrice))
         }
-        val included = stringResource(R.string.pro2_included)
-        val notIncluded = stringResource(R.string.pro2_not_included)
-        rows.forEach { (label, free) ->
-            Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = geist(14.sp), color = FarmsyColors.ink,
-                    modifier = Modifier.weight(1f).padding(start = 16.dp, top = 11.dp, bottom = 11.dp))
-                Icon(if (free) Icons.Filled.Check else Icons.Outlined.Lock, if (free) included else notIncluded,
-                    tint = if (free) FarmsyColors.inkMuted else FarmsyColors.inkFaint,
-                    modifier = Modifier.width(freeW).size(16.dp))
-                Box(Modifier.width(plusW).fillMaxHeight().background(FarmsyColors.farmGreenMap), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.CheckCircle, included, tint = Color.White, modifier = Modifier.size(19.dp))
+    } else listOf(
+        stringResource(R.string.pw_row_dishes) to stringResource(R.string.pw_row_dishes_sub),
+        stringResource(R.string.pw_row_preserve) to stringResource(R.string.pw_row_preserve_sub),
+        stringResource(R.string.pw_row_store) to stringResource(R.string.pw_row_store_sub),
+    )
+    val timeline = trialDays != null && yearlyPrice != null
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(if (timeline) R.string.pw_trial_title else R.string.pw_what_title),
+            style = geist(17.sp, FontWeight.SemiBold), color = FarmsyColors.ink)
+        rows.forEachIndexed { i, (title, sub) ->
+            Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val tint = if (i == 0) FarmsyColors.farmGreen else FarmsyColors.farmGreenMap
+                if (timeline) {
+                    Box(Modifier.size(20.dp).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
+                        Text("${i + 1}", style = geist(12.sp, FontWeight.SemiBold), color = Color.White)
+                    }
+                } else {
+                    Icon(Icons.Filled.CheckCircle, null, tint = tint, modifier = Modifier.size(20.dp))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = geist(15.sp, FontWeight.SemiBold), color = FarmsyColors.ink)
+                    Text(sub, style = geist(14.sp), color = FarmsyColors.inkMuted)
                 }
             }
         }
     }
 }
 
-/// Free · Yearly · Lifetime. There is no weekly or monthly to sell, so the left
-/// card is the free tier: €0 next to the per-month yearly price makes Plus read
-/// as small, and picking it is the polite way out. Twin of iOS `planCard`.
+/// One plan card. Twin of iOS `planCard`.
 @Composable
 private fun RowScope.PlanCard(
     c: PlanChoice, choice: PlanChoice, title: String, price: String, detail: String?, badge: String?,
@@ -439,7 +445,7 @@ private fun RowScope.PlanCard(
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(16.dp)
     val priceStyle = geist(if (c == PlanChoice.YEARLY) 22.sp else 19.sp, FontWeight.SemiBold)
-    val detailStyle = geist(12.sp)
+    val detailStyle = geist(12.sp, FontWeight.Medium)
     // The Row sizes the cards with IntrinsicSize.Min, and FitText is a
     // BoxWithConstraints, which throws when asked its intrinsic height: the sheet
     // crashed the app on every open. A fixed one-line height answers for it.
@@ -472,7 +478,7 @@ private fun RowScope.PlanCard(
             FitText(price, style = priceStyle,
                 color = FarmsyColors.ink, textAlign = TextAlign.Center, modifier = Modifier.height(priceHeight))
             detail?.let {
-                FitText(it, style = detailStyle, color = if (on) FarmsyColors.farmGreenMap else FarmsyColors.inkMuted,
+                FitText(it, style = detailStyle, color = if (c == PlanChoice.YEARLY) FarmsyColors.farmGreen else FarmsyColors.inkMuted,
                     textAlign = TextAlign.Center, modifier = Modifier.height(detailHeight))
             }
         }
@@ -483,10 +489,9 @@ private fun RowScope.PlanCard(
     }
 }
 
-/// "€0" in the store's own currency, so the free card matches the other two.
-private fun zeroPrice(pkg: Package?): String {
-    val f = NumberFormat.getCurrencyInstance()
-    pkg?.product?.price?.currencyCode?.let { runCatching { f.currency = Currency.getInstance(it) } }
-    f.maximumFractionDigits = 0
-    return f.format(0)
+/// The Activity behind a Compose context, unwrapping dialog/theme wrappers.
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

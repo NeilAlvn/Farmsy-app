@@ -362,6 +362,26 @@
     <string name="n_recipes_arg">%1$d recettes</string>
     <string name="recipes_for_what_farms_sell_arg">%1$d recettes pour ce que vendent les fermes</string>
     <string name="n_in_season_now_arg">%1$d de saison en ce moment</string>
+    <!-- Paywall (recipes only, 2026-12) -->
+    <string name="pw_hero_sub">Des recettes pour ce que les fermes vendent en ce moment.</string>
+    <string name="pw_trial_title">Comment marche ton essai gratuit</string>
+    <string name="pw_what_title">Ce que l’abonnement ouvre</string>
+    <string name="pw_step_today">Toutes les recettes s’ouvrent. Rien à payer aujourd’hui.</string>
+    <string name="pw_step_remind">On te prévient que ton essai se termine.</string>
+    <string name="pw_step_charge_arg">Ton année commence à %1$s. Résiliable à tout moment avant.</string>
+    <string name="pw_row_dishes">Plats de saison</string>
+    <string name="pw_row_dishes_sub">Avec ce que les fermes vendent ce mois-ci.</string>
+    <string name="pw_row_preserve">Conserves</string>
+    <string name="pw_row_preserve_sub">Bocaux, congélation et séchage, pas à pas.</string>
+    <string name="pw_row_store">Conservation</string>
+    <string name="pw_row_store_sub">Garde tes achats à la ferme frais plus longtemps.</string>
+    <string name="pw_per_year_arg">%1$s / an</string>
+    <string name="pw_per_week_arg">%1$s par semaine</string>
+    <string name="pw_best_value">Meilleure offre</string>
+    <string name="pw_view_all_plans">Toutes les options</string>
+    <string name="pw_no_commitment">Sans engagement, résiliable à tout moment</string>
+    <string name="pw_skip_trial">Passer l’essai – payer moins</string>
+    <string name="pw_skip_trial_price_arg">%1$s / an, sans essai gratuit</string>
     <string name="recipes_search">Chercher des recettes ou des produits</string>
     <!-- Season tab -->
     <string name="season">Saison</string>

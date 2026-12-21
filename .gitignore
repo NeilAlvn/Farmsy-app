@@ -51,3 +51,6 @@ gcloud-*.json
 *timesheet*
 *Reply*
 *-draft*
+
+# Kotlin compiler daemon state and crash logs
+.kotlin/

@@ -103,6 +103,8 @@ enum AnalyticsProp {
     static let isMember = "is_member"
     static let platform = "platform"
     static let appVersion = "app_version"
+    /// Which paywall design was on screen, so one change at a time can be compared.
+    static let variant = "variant"
 }
 
 /// Closed value sets. A property that takes one of these is passed the rawValue,
@@ -173,9 +175,15 @@ enum AnalyticsValue {
     /// `plan` on plan_tapped and purchase_completed; plan_selected adds `free`.
     enum Plan: String {
         case yearly = "yearly"
+        /// The yearly plan without a free trial, at a lower price.
+        case yearlyNoTrial = "yearly_no_trial"
         case lifetime = "lifetime"
         case free = "free"
     }
+
+    /// `variant` on the paywall events. Change it with every paywall change, so
+    /// PostHog can put the old and the new side by side. No framework: one string.
+    static let paywallVariant = "v3-solid-pumpkin"
 
     /// `store` on purchase_completed.
     enum Store: String {

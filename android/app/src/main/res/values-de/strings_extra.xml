@@ -362,6 +362,26 @@
     <string name="n_recipes_arg">%1$d Rezepte</string>
     <string name="recipes_for_what_farms_sell_arg">%1$d Rezepte für das, was die Höfe verkaufen</string>
     <string name="n_in_season_now_arg">%1$d jetzt in Saison</string>
+    <!-- Paywall (recipes only, 2026-12) -->
+    <string name="pw_hero_sub">Rezepte für das, was die Höfe jetzt verkaufen.</string>
+    <string name="pw_trial_title">So funktioniert dein kostenloser Test</string>
+    <string name="pw_what_title">Das bekommst du als Mitglied</string>
+    <string name="pw_step_today">Alle Rezepte werden freigeschaltet. Heute zahlst du nichts.</string>
+    <string name="pw_step_remind">Wir erinnern dich, dass dein Test bald endet.</string>
+    <string name="pw_step_charge_arg">Dein Jahr beginnt für %1$s. Vorher jederzeit kündbar.</string>
+    <string name="pw_row_dishes">Saisonale Gerichte</string>
+    <string name="pw_row_dishes_sub">Mit dem, was die Höfe diesen Monat verkaufen.</string>
+    <string name="pw_row_preserve">Einmachen</string>
+    <string name="pw_row_preserve_sub">Einkochen, Einfrieren und Trocknen, Schritt für Schritt.</string>
+    <string name="pw_row_store">Aufbewahren</string>
+    <string name="pw_row_store_sub">So bleibt dein Hofeinkauf länger frisch.</string>
+    <string name="pw_per_year_arg">%1$s / Jahr</string>
+    <string name="pw_per_week_arg">%1$s pro Woche</string>
+    <string name="pw_best_value">Bester Preis</string>
+    <string name="pw_view_all_plans">Alle Optionen</string>
+    <string name="pw_no_commitment">Keine Verpflichtung, jederzeit kündbar</string>
+    <string name="pw_skip_trial">Test überspringen – weniger zahlen</string>
+    <string name="pw_skip_trial_price_arg">%1$s / Jahr, ohne Testphase</string>
     <string name="recipes_search">Rezepte oder Produkte suchen</string>
     <!-- Season tab -->
     <string name="season">Saison</string>
