@@ -44,6 +44,7 @@ fun RootNav() {
     var showAuth by remember { mutableStateOf(false) }
 
     val isBootstrapped by session.isBootstrapped.collectAsState()
+    LaunchedEffect(Unit) { session.onUiShown() }
     val currentSession by session.session.collectAsState()
     val isAuthenticated = currentSession != null
 
