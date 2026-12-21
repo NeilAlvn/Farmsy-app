@@ -456,4 +456,5 @@
     <string name="pro2_legal_year_arg">%1$s per year. Renews automatically unless you cancel at least 24 hours before the period ends, in your Google Play subscriptions.</string>
     <string name="trial_reminder_title">Your free trial ends in 2 days</string>
     <string name="trial_reminder_body_arg">After that, Farmsy Plus is %1$s a year. Cancel anytime in Google Play.</string>
+    <string name="location_off_search_town">Location is off. Search your town instead.</string>
 </resources>

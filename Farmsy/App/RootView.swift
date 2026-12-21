@@ -11,6 +11,8 @@ struct RootView: View {
 
     @AppStorage("didFinishOnboarding") private var didFinishOnboarding = false
     @State private var splashDone = false
+    /// The farm onboarding picked to open on; consumed once by AppShell.
+    @State private var landingFarm: FarmPin?
 
     var body: some View {
         ZStack {
@@ -21,10 +23,13 @@ struct RootView: View {
                     .transition(.opacity)
                     .onAppear { Observability.screen("splash") }
             } else if session.isAuthenticated || didFinishOnboarding {
-                AppShell()
+                AppShell(landingFarm: landingFarm)
                     .transition(.opacity)
             } else {
-                OnboardingView { didFinishOnboarding = true }
+                OnboardingView { pin in
+                    landingFarm = pin
+                    didFinishOnboarding = true
+                }
                     .transition(.opacity)
             }
         }

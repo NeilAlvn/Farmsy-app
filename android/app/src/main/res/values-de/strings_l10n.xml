@@ -432,4 +432,5 @@
     <string name="pro2_legal_year_arg">%1$s pro Jahr. Verlängert sich automatisch, wenn du nicht mindestens 24 Stunden vor Ende des Zeitraums in deinen Google-Play-Abos kündigst.</string>
     <string name="trial_reminder_title">Dein Gratis-Test endet in 2 Tagen</string>
     <string name="trial_reminder_body_arg">Danach kostet Farmsy Plus %1$s pro Jahr. Jederzeit in Google Play kündbar.</string>
+    <string name="location_off_search_town">Standort ist aus. Suche stattdessen deinen Ort.</string>
 </resources>
