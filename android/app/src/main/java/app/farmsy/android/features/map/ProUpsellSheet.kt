@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.platform.LocalUriHandler
@@ -135,6 +136,7 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
     val purchaseError by purchases.purchaseError.collectAsState()
     val yearlyPkg by purchases.yearly.collectAsState()
     val lifetimePkg by purchases.lifetime.collectAsState()
+    val noTrialPkg by purchases.yearlyNoTrial.collectAsState()
     val didLoadOffering by purchases.didLoadOffering.collectAsState()
     var isChecking by remember { mutableStateOf(false) }
 
@@ -146,7 +148,7 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
     // never had a capture. This effect runs once per presentation, so one shown
     // paywall is one event.
     LaunchedEffect(Unit) {
-        Observability.capture(AnalyticsEvent.PAYWALL_VIEWED, mapOf(AnalyticsProp.TRIGGER to source, AnalyticsProp.SOURCE to source))
+        Observability.capture(AnalyticsEvent.PAYWALL_VIEWED, mapOf(AnalyticsProp.TRIGGER to source, AnalyticsProp.SOURCE to source, AnalyticsProp.VARIANT to AnalyticsValue.PAYWALL_VARIANT))
     }
 
     // Poll the profile after a purchase — the grant lands a few seconds after the call
@@ -235,6 +237,8 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
 
     val productsUnavailable = didLoadOffering && yearlyPkg == null
     var choice by remember { mutableStateOf(PlanChoice.YEARLY) }
+    // One plan up front (yearly); the others sit behind "View all plans".
+    var showAllPlans by remember { mutableStateOf(false) }
     // Short phones (iPhone SE-sized) get a shorter photo so the plans stay in view.
     val screenH = LocalConfiguration.current.screenHeightDp
     val heroH = minOf(300, (screenH * if (screenH < 640) 0.30f else 0.38f).toInt()).dp
@@ -293,22 +297,27 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        // Yearly · Lifetime. The close button is the way out, so no free card.
+                        // Yearly alone, preselected; Lifetime behind "View all plans".
                         Row(
                             Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val pick: (PlanChoice) -> Unit = {
                                 choice = it
-                                Observability.capture(AnalyticsEvent.PLAN_SELECTED, mapOf(AnalyticsProp.PLAN to it.key, AnalyticsProp.SOURCE to source))
+                                Observability.capture(AnalyticsEvent.PLAN_SELECTED, mapOf(AnalyticsProp.PLAN to it.key, AnalyticsProp.SOURCE to source, AnalyticsProp.VARIANT to AnalyticsValue.PAYWALL_VARIANT))
                             }
-                            PlanCard(PlanChoice.YEARLY, choice, stringResource(R.string.pro2_yearly), yearlyPrice,
-                                yearlyPkg?.product?.pricePerMonth()?.formatted?.let { stringResource(R.string.pro2_per_month_arg, it) },
-                                trialDays?.let { stringResource(R.string.pro2_days_free_arg, it) }, pick)
-                            purchases.lifetimePrice?.let {
+                            PlanCard(PlanChoice.YEARLY, choice, stringResource(R.string.pro2_yearly),
+                                stringResource(R.string.pw_per_year_arg, yearlyPrice),
+                                purchases.yearlyWeeklyPrice?.let { stringResource(R.string.pw_per_week_arg, it) },
+                                stringResource(R.string.pw_best_value), pick)
+                            if (showAllPlans) purchases.lifetimePrice?.let {
                                 PlanCard(PlanChoice.LIFETIME, choice, stringResource(R.string.pro2_lifetime), it,
                                     stringResource(R.string.pro2_pay_once), null, pick)
                             }
+                        }
+                        if (!showAllPlans && purchases.lifetimePrice != null) {
+                            Text(stringResource(R.string.pw_view_all_plans), style = geist(14.sp, FontWeight.Medium), color = FarmsyColors.farmGreen,
+                                modifier = Modifier.clickable { showAllPlans = true }.padding(4.dp))
                         }
                         val ctaLabel = when (choice) {
                             PlanChoice.LIFETIME -> stringResource(R.string.pro_buy_lifetime)
@@ -334,6 +343,26 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
                                 }
                                 .padding(vertical = 17.dp),
                         )
+                        if (choice == PlanChoice.YEARLY) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Check, null, tint = FarmsyColors.farmGreen, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.pw_no_commitment), style = geist(13.sp, FontWeight.Medium), color = FarmsyColors.farmGreen)
+                            }
+                        }
+                        // Only for someone who would get a trial: without one the main
+                        // button already buys straight away. Hidden until Play has the product.
+                        val noTrial = noTrialPkg
+                        if (choice == PlanChoice.YEARLY && trialDays != null && noTrial != null) {
+                            Column(
+                                Modifier.fillMaxWidth().clip(CircleShape).border(1.5.dp, FarmsyColors.farmGreenMap, CircleShape)
+                                    .clickable(enabled = !isPurchasing) { buy(noTrial) }.padding(vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(stringResource(R.string.pw_skip_trial), style = geist(15.sp, FontWeight.SemiBold), color = FarmsyColors.farmGreen)
+                                Text(stringResource(R.string.pw_skip_trial_price_arg, noTrial.product.price.formatted), style = geist(12.sp), color = FarmsyColors.farmGreen)
+                            }
+                        }
                         // Play's auto-renew disclosure for the picked plan.
                         Text(
                             when (choice) {
@@ -415,7 +444,7 @@ private fun RowScope.PlanCard(
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(16.dp)
     val priceStyle = geist(if (c == PlanChoice.YEARLY) 22.sp else 19.sp, FontWeight.SemiBold)
-    val detailStyle = geist(12.sp)
+    val detailStyle = geist(12.sp, FontWeight.Medium)
     // The Row sizes the cards with IntrinsicSize.Min, and FitText is a
     // BoxWithConstraints, which throws when asked its intrinsic height: the sheet
     // crashed the app on every open. A fixed one-line height answers for it.
@@ -448,7 +477,7 @@ private fun RowScope.PlanCard(
             FitText(price, style = priceStyle,
                 color = FarmsyColors.ink, textAlign = TextAlign.Center, modifier = Modifier.height(priceHeight))
             detail?.let {
-                FitText(it, style = detailStyle, color = if (on) FarmsyColors.farmGreenMap else FarmsyColors.inkMuted,
+                FitText(it, style = detailStyle, color = if (c == PlanChoice.YEARLY) FarmsyColors.farmGreen else FarmsyColors.inkMuted,
                     textAlign = TextAlign.Center, modifier = Modifier.height(detailHeight))
             }
         }

@@ -92,6 +92,8 @@ object AnalyticsProp {
     const val IS_MEMBER = "is_member"
     const val PLATFORM = "platform"
     const val APP_VERSION = "app_version"
+    /// Which paywall design was on screen, so one change at a time can be compared.
+    const val VARIANT = "variant"
 }
 
 /// Closed value sets. A property that takes one of these is passed the key,
@@ -159,8 +161,14 @@ object AnalyticsValue {
     }
 
     /// `plan` on plan_tapped and purchase_completed.
+    /// `variant` on the paywall events. Change it with every paywall change, so
+    /// PostHog can put the old and the new side by side. No framework: one string.
+    const val PAYWALL_VARIANT = "v2-one-plan"
+
     enum class Plan(val key: String) {
         YEARLY("yearly"),
+        /// The yearly plan without a free trial, at a lower price.
+        YEARLY_NO_TRIAL("yearly_no_trial"),
         LIFETIME("lifetime"),
         FREE("free"),
     }

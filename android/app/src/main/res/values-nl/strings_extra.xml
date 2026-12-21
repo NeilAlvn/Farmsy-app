@@ -375,4 +375,11 @@
     <string name="pw_row_preserve_sub">Inmaken, invriezen en drogen, stap voor stap.</string>
     <string name="pw_row_store">Bewaren</string>
     <string name="pw_row_store_sub">Houd je boerderijboodschappen langer vers.</string>
+    <string name="pw_per_year_arg">%1$s / jaar</string>
+    <string name="pw_per_week_arg">%1$s per week</string>
+    <string name="pw_best_value">Beste deal</string>
+    <string name="pw_view_all_plans">Alle opties</string>
+    <string name="pw_no_commitment">Geen verplichting, altijd opzegbaar</string>
+    <string name="pw_skip_trial">Sla de proefperiode over – betaal minder</string>
+    <string name="pw_skip_trial_price_arg">%1$s / jaar, zonder proefperiode</string>
 </resources>

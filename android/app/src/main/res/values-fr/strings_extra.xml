@@ -375,4 +375,11 @@
     <string name="pw_row_preserve_sub">Bocaux, congélation et séchage, pas à pas.</string>
     <string name="pw_row_store">Conservation</string>
     <string name="pw_row_store_sub">Garde tes achats à la ferme frais plus longtemps.</string>
+    <string name="pw_per_year_arg">%1$s / an</string>
+    <string name="pw_per_week_arg">%1$s par semaine</string>
+    <string name="pw_best_value">Meilleure offre</string>
+    <string name="pw_view_all_plans">Toutes les options</string>
+    <string name="pw_no_commitment">Sans engagement, résiliable à tout moment</string>
+    <string name="pw_skip_trial">Passer l’essai – payer moins</string>
+    <string name="pw_skip_trial_price_arg">%1$s / an, sans essai gratuit</string>
 </resources>

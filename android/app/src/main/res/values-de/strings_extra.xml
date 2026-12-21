@@ -375,4 +375,11 @@
     <string name="pw_row_preserve_sub">Einkochen, Einfrieren und Trocknen, Schritt für Schritt.</string>
     <string name="pw_row_store">Aufbewahren</string>
     <string name="pw_row_store_sub">So bleibt dein Hofeinkauf länger frisch.</string>
+    <string name="pw_per_year_arg">%1$s / Jahr</string>
+    <string name="pw_per_week_arg">%1$s pro Woche</string>
+    <string name="pw_best_value">Bester Preis</string>
+    <string name="pw_view_all_plans">Alle Optionen</string>
+    <string name="pw_no_commitment">Keine Verpflichtung, jederzeit kündbar</string>
+    <string name="pw_skip_trial">Test überspringen – weniger zahlen</string>
+    <string name="pw_skip_trial_price_arg">%1$s / Jahr, ohne Testphase</string>
 </resources>

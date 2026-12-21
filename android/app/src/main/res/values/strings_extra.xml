@@ -377,4 +377,11 @@
     <string name="pw_row_preserve_sub">Jars, freezing and drying, step by step.</string>
     <string name="pw_row_store">Storing</string>
     <string name="pw_row_store_sub">Keep your farm haul fresh for longer.</string>
+    <string name="pw_per_year_arg">%1$s / year</string>
+    <string name="pw_per_week_arg">%1$s per week</string>
+    <string name="pw_best_value">Best value</string>
+    <string name="pw_view_all_plans">View all plans</string>
+    <string name="pw_no_commitment">No commitment, cancel anytime</string>
+    <string name="pw_skip_trial">Skip the trial – pay less</string>
+    <string name="pw_skip_trial_price_arg">%1$s / year, no free trial</string>
 </resources>
