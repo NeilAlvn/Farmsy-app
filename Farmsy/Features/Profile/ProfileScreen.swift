@@ -7,6 +7,7 @@ import UserNotifications
 struct ProfileScreen: View {
     var onClose: () -> Void = {}
     @AppStorage("searchRadiusKm") private var radiusKm = 15.0
+    @AppStorage(SeasonNotice.toggleKey) private var seasonNotice = true
     @State private var showSurvey = false
     @Environment(SessionStore.self) private var session
     @Environment(LanguageManager.self) private var language
@@ -252,6 +253,21 @@ struct ProfileScreen: View {
                         Row(icon: "app.badge", title: String(localized: "Notifications"),
                             value: notificationRowValue, chevron: false) { handleNotificationTap() }
                             .accessibilityRemoveTraits(notificationState == .on ? .isButton : [])
+                        if notificationState == .on {
+                            // Off cancels the queued one now; on queues it when the app goes to the background.
+                            Toggle(isOn: $seasonNotice) {
+                                HStack(spacing: Space.s3) {
+                                    Image(systemName: "leaf")
+                                        .font(.system(size: 18, weight: .medium)).foregroundStyle(Color.farmGreen).frame(width: 24)
+                                    Text(String(localized: "Weekly season tip")).role(.body)
+                                }
+                            }
+                            .tint(Color.vivid)
+                            .padding(.horizontal, Space.s4).padding(.vertical, Space.s3)
+                            .onChange(of: seasonNotice) { _, on in
+                                if !on { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [SeasonNotice.id]) }
+                            }
+                        }
                         Row(icon: "bell", title: String(localized: "Product alerts"),
                             subtitle: session.hasTools ? nil : String(localized: "Farmsy Plus")) {
                             if session.hasTools, let url = URL(string: "https://www.farmsy.app/alerts") {

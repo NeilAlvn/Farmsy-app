@@ -83,6 +83,16 @@ struct FarmsyApp: App {
                         PushRegistrar.shared.sync(userId: session.session?.user.id.uuidString.lowercased(),
                                                   accessToken: session.session?.accessToken)
                     }
+                    // Queue next Saturday's season notification. The background
+                    // task keeps the app awake for the feed fetch.
+                    if phase == .background {
+                        let app = UIApplication.shared
+                        let task = app.beginBackgroundTask(withName: SeasonNotice.id)
+                        Task {
+                            await SeasonNotice.refresh(farms: farms, location: locationManager.location)
+                            app.endBackgroundTask(task)
+                        }
+                    }
                 }
         }
     }
