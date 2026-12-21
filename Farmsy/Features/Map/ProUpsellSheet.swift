@@ -143,8 +143,10 @@ struct ProUpsellSheet: View {
 
     /// A recipe photo with the promise on it. Nothing else up here.
     private var hero: some View {
-        Image("PaywallHero").resizable().scaledToFill()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Color.clear takes the hero's size; a bare fill image would grow past it on
+        // short screens and push the close button and subtitle out of view.
+        Color.clear
+            .overlay { Image("PaywallHero").resizable().scaledToFill() }
             .clipped()
             .overlay {
                 LinearGradient(colors: [.black.opacity(0.25), .clear, .black.opacity(0.65)],
