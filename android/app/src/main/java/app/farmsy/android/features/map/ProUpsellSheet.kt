@@ -1,6 +1,8 @@
 package app.farmsy.android.features.map
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Brush
@@ -175,7 +177,9 @@ fun ProUpsellSheet(trigger: AnalyticsValue.Trigger? = null, onDismiss: () -> Uni
             requestAuth()
             return
         }
-        val activity = context as? Activity ?: return
+        // Inside ModalBottomSheet (a dialog) LocalContext is a ContextThemeWrapper,
+        // not the Activity: unwrap it, and never hand Play a finishing Activity.
+        val activity = context.findActivity()?.takeUnless { it.isFinishing || it.isDestroyed } ?: return
         // Read before buying: once the trial is used, Play stops offering it.
         val startsTrial = pkg != null && pkg == yearlyPkg && purchases.yearlyFreeTrialDays != null
         scope.launch {
@@ -455,3 +459,9 @@ private fun RowScope.PlanCard(
     }
 }
 
+/// The Activity behind a Compose context, unwrapping dialog/theme wrappers.
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
