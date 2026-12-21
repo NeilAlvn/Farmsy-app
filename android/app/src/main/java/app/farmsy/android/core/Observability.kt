@@ -32,7 +32,7 @@ object Observability {
         }
         if (Backend.POSTHOG_KEY.isNotEmpty()) {
             val config = PostHogAndroidConfig(
-                apiKey = Backend.POSTHOG_KEY,
+                projectToken = Backend.POSTHOG_KEY,
                 host = Backend.POSTHOG_HOST,
             ).apply {
                 // Automatic screen capture OFF — it names screens after their class and
@@ -40,6 +40,9 @@ object Observability {
                 // volume). Lifecycle events (Application Opened / Backgrounded / Installed)
                 // stay on, matching iOS.
                 captureScreenViews = false
+                // `$rageclick` for Compose and Views (SDK 3.68+), named by the
+                // `screen(...)` calls below. Taps only, never text.
+                captureRageClicks = true
             }
             PostHogAndroid.setup(context, config)
         }
