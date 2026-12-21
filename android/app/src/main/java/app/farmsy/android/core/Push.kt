@@ -50,6 +50,7 @@ import java.util.Locale
 
 object PushRegistrar {
     const val EXTRA_OSM_ID = "osmId"
+    const val EXTRA_SEASON = "season"
     private const val PREFS = "push"
     private const val SENT_KEY = "pushTokenSent"   // "<userId>|<token>"
     private const val CHANNEL = "alerts"
@@ -60,8 +61,13 @@ object PushRegistrar {
     private val _pendingOsmId = MutableStateFlow<String?>(null)
     val pendingOsmId: StateFlow<String?> = _pendingOsmId.asStateFlow()
     fun consumePending() { _pendingOsmId.value = null }
+    /// A season notification tap (its product slug). The shell opens the Season tab.
+    private val _pendingSeason = MutableStateFlow<String?>(null)
+    val pendingSeason: StateFlow<String?> = _pendingSeason.asStateFlow()
+    fun consumeSeason() { _pendingSeason.value = null }
     fun deliver(intent: Intent?) {
         intent?.getStringExtra(EXTRA_OSM_ID)?.let { _pendingOsmId.value = it }
+        intent?.getStringExtra(EXTRA_SEASON)?.let { _pendingSeason.value = it; intent.removeExtra(EXTRA_SEASON) }
     }
 
     private var appContext: Context? = null
@@ -161,14 +167,15 @@ object PushRegistrar {
     /// the app is in the background; in the foreground it lands in
     /// `onMessageReceived`, and an alert about a farm you are not looking at is
     /// still news, so both paths end up here.
-    fun show(ctx: Context, title: String?, body: String?, osmId: String?) {
+    fun show(ctx: Context, title: String?, body: String?, osmId: String?, season: String? = null) {
         if (!notificationsAllowed(ctx)) return
         val open = Intent(ctx, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (osmId != null) putExtra(EXTRA_OSM_ID, osmId)
+            if (season != null) putExtra(EXTRA_SEASON, season)
         }
         val pending = PendingIntent.getActivity(
-            ctx, osmId?.hashCode() ?: 0, open,
+            ctx, (osmId ?: season)?.hashCode() ?: 0, open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL)

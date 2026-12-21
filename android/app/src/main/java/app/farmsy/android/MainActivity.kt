@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import app.farmsy.android.core.FarmLinks
 import app.farmsy.android.core.PushRegistrar
+import app.farmsy.android.core.SeasonNotice
 import app.farmsy.android.core.LanguageStore
 import app.farmsy.android.ui.theme.FarmsyTheme
 import kotlinx.coroutines.launch
@@ -82,6 +83,14 @@ class MainActivity : ComponentActivity() {
                 kotlinx.coroutines.delay(2000)
             }
         }
+    }
+
+    /// Leaving the app: arm next Saturday's season notification.
+    override fun onStop() {
+        super.onStop()
+        val app = application as FarmsyApp
+        val ctx = LanguageStore.wrap(applicationContext)
+        app.appScope.launch { SeasonNotice.refresh(ctx, app.farms, app.locationHelper.location.value) }
     }
 
     /// The app is `singleTop`-ish in practice: a referral link tapped while we're

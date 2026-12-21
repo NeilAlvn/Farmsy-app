@@ -373,4 +373,9 @@
     <string name="season_recipe">Rezept</string>
     <string name="season_week">Woche %1$d · %2$s</string>
     <string name="season_load_failed">Diese Seite konnte nicht geladen werden.</string>
+    <string name="season_notice_title_arg">Jetzt Saison: %1$s</string>
+    <string name="season_notice_body">Sieh nach, was diese Woche frisch bei Höfen in deiner Nähe ist.</string>
+    <string name="season_notice_body_one">1 Hof in deiner Nähe hat es</string>
+    <string name="season_notice_body_arg">%1$d Höfe in deiner Nähe haben es</string>
+    <string name="season_notice_toggle">Wöchentlicher Saisontipp</string>
 </resources>

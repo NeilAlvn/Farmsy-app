@@ -22,6 +22,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import app.farmsy.android.core.SeasonNotice
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LocationOn
@@ -347,6 +351,21 @@ fun ProfileScreen(onClose: () -> Unit, onOpenPlus: () -> Unit) {
                     ),
                     chevron = false,
                 ) { onNotificationRowTap() }
+                if (notificationState == NotificationRowState.ON) {
+                    var seasonOn by remember { mutableStateOf(SeasonNotice.isEnabled(context)) }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3),
+                    ) {
+                        Icon(Icons.Outlined.Eco, null, tint = FarmsyColors.farmGreen, modifier = Modifier.size(24.dp))
+                        Text(stringResource(R.string.season_notice_toggle), style = role(TextRole.BODY), color = FarmsyColors.ink, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = seasonOn,
+                            onCheckedChange = { on -> SeasonNotice.setEnabled(context, on); seasonOn = on },
+                            colors = SwitchDefaults.colors(checkedTrackColor = FarmsyColors.vivid, checkedThumbColor = FarmsyColors.ink),
+                        )
+                    }
+                }
                 ListRow(
                     Icons.Outlined.Notifications, stringResource(R.string.product_alerts),
                     // `access`, the collected profile's flag, not

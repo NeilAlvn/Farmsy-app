@@ -154,6 +154,14 @@ struct AppShell: View {
             push.pendingOsmId = nil
             openFarm(pin, source: .whatsNew)
         }
+        // The weekly season notification: straight to the Season tab.
+        .onChange(of: push.pendingSeason, initial: true) { _, slug in
+            guard let slug else { return }
+            push.pendingSeason = nil
+            closeRootSheets(); showProfile = false; showCommunity = false; productSlug = nil
+            tab = .season
+            Observability.capture(.seasonNotificationOpened, [AnalyticsProp.product: slug])
+        }
         // A farm page link lands here (F3). Keyed on the resolved pin, not the
         // id, so a link that arrives before the pins have loaded opens the farm
         // the moment they do (the push hook above only fires on the id).
