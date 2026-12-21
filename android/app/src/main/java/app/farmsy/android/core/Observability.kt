@@ -43,6 +43,11 @@ object Observability {
                 // `$rageclick` for Compose and Views (SDK 3.68+), named by the
                 // `screen(...)` calls below. Taps only, never text.
                 captureRageClicks = true
+                // 3.x after 3.11 also registers the FCM token with PostHog and
+                // captures notification opens by default. Push runs through our
+                // own backend; keep the device token out of the analytics tool.
+                capturePushNotificationSubscriptions = false
+                capturePushNotificationOpened = false
             }
             PostHogAndroid.setup(context, config)
         }
