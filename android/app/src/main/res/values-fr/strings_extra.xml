@@ -373,4 +373,9 @@
     <string name="season_recipe">Recette</string>
     <string name="season_week">Semaine %1$d · %2$s</string>
     <string name="season_load_failed">Impossible de charger cette page.</string>
+    <string name="season_notice_title_arg">De saison : %1$s</string>
+    <string name="season_notice_body">Découvrez ce qui est frais cette semaine dans les fermes près de chez vous.</string>
+    <string name="season_notice_body_one">1 ferme près de chez vous en propose</string>
+    <string name="season_notice_body_arg">%1$d fermes près de chez vous en proposent</string>
+    <string name="season_notice_toggle">Conseil de saison hebdomadaire</string>
 </resources>

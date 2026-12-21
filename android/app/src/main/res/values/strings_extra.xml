@@ -375,4 +375,9 @@
     <string name="season_recipe">Recipe</string>
     <string name="season_week">Week %1$d · %2$s</string>
     <string name="season_load_failed">Couldn\'t load this page.</string>
+    <string name="season_notice_title_arg">In season now: %1$s</string>
+    <string name="season_notice_body">See what\'s fresh at farms near you this week.</string>
+    <string name="season_notice_body_one">1 farm near you has it</string>
+    <string name="season_notice_body_arg">%1$d farms near you have it</string>
+    <string name="season_notice_toggle">Weekly season tip</string>
 </resources>

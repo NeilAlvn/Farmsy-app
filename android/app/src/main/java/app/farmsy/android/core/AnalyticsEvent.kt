@@ -62,6 +62,10 @@ enum class AnalyticsEvent(val key: String) {
     RECIPE_VIEWED("recipe_viewed"),
     /** Something on the Season tab was tapped: `product` (product or recipe slug) and `block`. */
     SEASON_ITEM_TAPPED("season_item_tapped"),
+    /** The weekly "in season now" local notification was armed. `product` is the slug. */
+    SEASON_NOTIFICATION_SCHEDULED("season_notification_scheduled"),
+    /** That notification was tapped. `product` is the slug. */
+    SEASON_NOTIFICATION_OPENED("season_notification_opened"),
 }
 
 /// Property keys.
