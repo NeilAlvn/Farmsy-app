@@ -29,6 +29,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -216,7 +222,11 @@ fun FitText(
     textAlign: TextAlign? = null,
 ) {
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier) {
+    // BoxWithConstraints throws when a parent asks its intrinsic size (a Row with
+    // IntrinsicSize.Min, for one): FARMSY-ANDROID-7 closed the app. Answer those
+    // questions here from one full-size line, so they never reach the box.
+    val line = remember(text, style) { measurer.measure(AnnotatedString(text), style = style, maxLines = 1).size }
+    BoxWithConstraints(modifier.then(OneLineIntrinsics(line.width, line.height))) {
         val maxWidth = constraints.maxWidth
         val fitted = remember(text, style, maxWidth) {
             var size = style.fontSize
@@ -737,4 +747,18 @@ fun PlusLockCard(title: String, text: String, modifier: Modifier = Modifier, onU
             PillButton(stringResource(R.string.plus_unlock), PillVariant.PRIMARY, PillSize.SMALL, modifier = Modifier.padding(top = Space.s1), onClick = onUnlock)
         }
     }
+}
+
+/// Answers intrinsic-size questions with one line of text instead of asking the
+/// child, which may be a SubcomposeLayout that can't answer them. Measuring and
+/// placing are passed straight through.
+private data class OneLineIntrinsics(val width: Int, val height: Int) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val p = measurable.measure(constraints)
+        return layout(p.width, p.height) { p.place(0, 0) }
+    }
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = 0
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = width
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) = height
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) = height
 }
