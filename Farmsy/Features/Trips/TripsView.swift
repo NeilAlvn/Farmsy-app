@@ -1002,10 +1002,12 @@ struct TripRecommendations: View {
                 .fill(Color(hex: 0xEDE7DD))
                 .overlay {
                     if let img = images(for: pin).first, let url = URL(string: img) {
-                        AsyncImage(url: url) { phase in
-                            if case .success(let image) = phase {
-                                image.resizable().scaledToFill()
-                            } else { SkeletonBox(cornerRadius: 16) }
+                        RemotePhoto(url: url) { image in
+                            image.resizable().scaledToFill()
+                        } loading: {
+                            SkeletonBox(cornerRadius: 16)
+                        } failed: {
+                            Image(systemName: "leaf").font(.system(size: 28)).foregroundStyle(Color.inkMuted.opacity(0.5))
                         }
                     } else {
                         Image(systemName: "leaf").font(.system(size: 28)).foregroundStyle(Color.inkMuted.opacity(0.5))

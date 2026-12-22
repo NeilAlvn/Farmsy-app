@@ -169,6 +169,9 @@ final class FarmsStore {
     // reshuffle every time the sheet is opened. Both persist for the session.
     private(set) var galleries: [String: [String]] = [:]
     private(set) var galleriesLoaded = false
+    /// The last attempt couldn't fetch the flags, so the shelf has nothing to
+    /// show; the next `loadGalleriesIfNeeded` tries again.
+    private(set) var galleriesFailed = false
     private(set) var featuredOrder: [String] = []
     /// Prefetched description teasers for the featured farms, so the cards render
     /// instantly and the shelf can put farms *with* a description first.
@@ -256,8 +259,12 @@ final class FarmsStore {
     /// teasers, and freeze an order — farms that have a description first (so the
     /// top of the shelf always has one), shuffled within each group.
     func loadGalleriesIfNeeded() async {
+        if !galleriesLoaded { galleriesFailed = false }
         await loadFlagsIfNeeded()
         guard !galleriesLoaded else { return }
+        // No flags, no galleries. Marking the shelf loaded anyway froze it empty
+        // for the session, since every later call returned at the guard (#108).
+        guard flagsLoaded else { galleriesFailed = true; return }
         let map = galleries
 
         // Prefetch teasers concurrently so the shelf can rank by "has description".

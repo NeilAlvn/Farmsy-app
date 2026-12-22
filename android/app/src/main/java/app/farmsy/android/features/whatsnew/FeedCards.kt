@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,11 +55,11 @@ import app.farmsy.android.LocalSession
 import app.farmsy.android.R
 import app.farmsy.android.core.FarmPin
 import app.farmsy.android.core.Ping
+import app.farmsy.android.ui.RemotePhoto
 import app.farmsy.android.ui.theme.FarmsyColors
 import app.farmsy.android.ui.theme.geist
 import app.farmsy.android.ui.theme.tapCard
 import coil.compose.AsyncImage
-import coil.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
@@ -265,13 +266,17 @@ fun FixedImageRow(urls: List<String>, height: Dp = 100.dp, onTap: ((Int) -> Unit
                     // scroll-aware tap + light haptic, so a scroll ending on a photo doesn't fire.
                     .then(if (onTap != null) Modifier.tapCard { onTap(i) } else Modifier),
             ) {
-                // Per-tile shimmer while the image loads, then the photo — matches iOS
-                // FixedImageRow (AsyncImage success else SkeletonBox).
-                SubcomposeAsyncImage(
-                    model = url, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                // Per-tile shimmer while the image loads, then the photo. A failed
+                // photo retries, then shows a glyph instead of shimmering for good
+                // (#109) — matches iOS FixedImageRow on RemotePhoto.
+                RemotePhoto(
+                    url = url, modifier = Modifier.fillMaxSize(),
                     loading = { SkeletonBox(cornerRadius = 10.dp, modifier = Modifier.fillMaxSize()) },
-                    error = { SkeletonBox(cornerRadius = 10.dp, modifier = Modifier.fillMaxSize()) },
+                    failed = {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Image, null, tint = FarmsyColors.inkFaint, modifier = Modifier.size(20.dp))
+                        }
+                    },
                 )
             }
         }

@@ -174,6 +174,10 @@ class FarmsStore(private val scope: CoroutineScope) {
     val galleries: StateFlow<Map<String, List<String>>> = _galleries.asStateFlow()
     private val _galleriesLoaded = MutableStateFlow(false)
     val galleriesLoaded: StateFlow<Boolean> = _galleriesLoaded.asStateFlow()
+    /// The last attempt couldn't fetch the flags, so the shelf has nothing to
+    /// show; the next `loadGalleriesIfNeeded` tries again.
+    private val _galleriesFailed = MutableStateFlow(false)
+    val galleriesFailed: StateFlow<Boolean> = _galleriesFailed.asStateFlow()
     private val _featuredOrder = MutableStateFlow<List<String>>(emptyList())
     val featuredOrder: StateFlow<List<String>> = _featuredOrder.asStateFlow()
     /// Prefetched description teasers for the featured farms, so the cards render
@@ -219,8 +223,15 @@ class FarmsStore(private val scope: CoroutineScope) {
     /// concurrent TaskGroup; here we use the batch `FarmDetailApi.teasers` (server
     /// caps 60/call, so ids are chunked into 60s) — fewer round trips, same result.
     suspend fun loadGalleriesIfNeeded() {
+        if (!_galleriesLoaded.value) _galleriesFailed.value = false
         loadFlagsIfNeeded()
         if (_galleriesLoaded.value) return
+        // No flags, no galleries. Marking the shelf loaded anyway froze it empty
+        // for the session, since every later call returned at the check (#108).
+        if (!_flagsLoaded.value) {
+            _galleriesFailed.value = true
+            return
+        }
         val ids = _galleries.value.keys.toList()
 
         val teasers = HashMap<String, String>()

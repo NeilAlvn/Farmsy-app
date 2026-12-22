@@ -95,9 +95,11 @@ object Products {
                 val resp = httpClient.get("${Backend.WEB_API}/products?lang=$lang")
                 if (resp.status.value != 200) null else decode(resp.bodyAsText())
             }.getOrNull()
-            _all.value = decoded ?: emptyList()
+            if (decoded != null) _all.value = decoded
             _loaded.value = true
-            loadedLang = lang
+            // Only a fetch that worked counts as done, so the next call after a
+            // failure (back online, pull to refresh) fetches again.
+            if (decoded != null) loadedLang = lang
         }
     }
 }

@@ -46,6 +46,8 @@ final class Products {
     static let shared = Products()
     private(set) var all: [ProductProfile] = []
     private(set) var loaded = false
+    /// The last fetch failed. `loaded` still ends the skeleton, but the next call fetches again.
+    private var failed = false
     private var loading: Task<Void, Never>?
     private init() {}
 
@@ -55,7 +57,7 @@ final class Products {
     }
 
     func loadIfNeeded() async {
-        if loaded { return }
+        if loaded && !failed { return }
         if let loading { await loading.value; return }
         let task = Task { [weak self] in
             let lang = appLanguage
@@ -65,7 +67,11 @@ final class Products {
                 (resp as? HTTPURLResponse)?.statusCode == 200 ? try? JSONDecoder().decode(Payload.self, from: data) : nil
             }
             // A failed fetch still ends the skeleton; the sheet says there is no profile yet.
-            await MainActor.run { self?.all = decoded?.products ?? []; self?.loaded = true }
+            await MainActor.run {
+                if let decoded { self?.all = decoded.products }
+                self?.failed = decoded == nil
+                self?.loaded = true
+            }
         }
         loading = task
         await task.value
